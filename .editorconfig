@@ -114,6 +114,4 @@ dotnet_diagnostic.CA1873.severity = none
 dotnet_diagnostic.SA1407.severity = none
 stylecop.maintainability.topLevelTypes = class, interface, struct, enum, delegate
 stylecop.documentation.documentInternalElements = false
-stylecop.documentation.documentPrivateElements = false
-stylecop.documentation.documentInterfaces = false
-stylecop.documentation.documentPrivateFields = false
+stylecop.documentation.documentInterfaces = exposed
