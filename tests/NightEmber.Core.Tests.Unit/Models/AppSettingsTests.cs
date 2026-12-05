@@ -22,7 +22,7 @@ public sealed class AppSettingsTests
                 Mode = ScheduleMode.Sunset,
                 CustomOn = "21:00",
                 CustomOff = "07:00",
-                FadeMs = 300
+                FadeMs = 300,
             });
 
         first.Should().NotBeSameAs(second);
@@ -39,7 +39,7 @@ public sealed class AppSettingsTests
             Mode = ScheduleMode.Custom,
             CustomOn = "18:45",
             CustomOff = "06:15",
-            FadeMs = 1200
+            FadeMs = 1200,
         };
 
         // Act
@@ -63,7 +63,7 @@ public sealed class AppSettingsTests
             Mode = ScheduleMode.Manual,
             CustomOn = "00:00",
             CustomOff = "23:59",
-            FadeMs = fadeMs
+            FadeMs = fadeMs,
         };
 
         // Act
@@ -101,7 +101,7 @@ public sealed class AppSettingsTests
         {
             Temperature = temperature,
             Brightness = brightness,
-            FadeMs = fadeMs
+            FadeMs = fadeMs,
         };
 
         // Act
@@ -121,7 +121,7 @@ public sealed class AppSettingsTests
         {
             Mode = (ScheduleMode)999,
             CustomOn = "24:00",
-            CustomOff = "not a time"
+            CustomOff = "not a time",
         };
 
         // Act

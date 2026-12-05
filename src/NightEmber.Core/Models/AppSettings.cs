@@ -38,6 +38,12 @@ public sealed class AppSettings
     private const int LegacyMinimumTemperature = 1200;
 
     /// <summary>
+    /// Gets a new settings instance populated with safe defaults.
+    /// </summary>
+    [JsonIgnore]
+    public static AppSettings Default => new();
+
+    /// <summary>
     /// Gets or initializes the active color temperature in Kelvin.
     /// </summary>
     public int Temperature { get; init; } = 3400;
@@ -69,10 +75,25 @@ public sealed class AppSettings
     public int FadeMs { get; init; } = 300;
 
     /// <summary>
-    /// Gets a new settings instance populated with safe defaults.
+    /// Parses a portable 24-hour configuration time.
     /// </summary>
-    [JsonIgnore]
-    public static AppSettings Default => new();
+    /// <param name="value">The value in invariant <c>HH:mm</c> format.</param>
+    /// <param name="result">The parsed time when successful.</param>
+    /// <returns><see langword="true" /> when the value is valid; otherwise, <see langword="false" />.</returns>
+    public static bool TryParseTime(string? value, out TimeSpan result)
+    {
+        return TimeSpan.TryParseExact(value, @"hh\:mm", CultureInfo.InvariantCulture, out result);
+    }
+
+    /// <summary>
+    /// Formats a time for portable configuration storage.
+    /// </summary>
+    /// <param name="value">The time to format.</param>
+    /// <returns>The time in invariant <c>HH:mm</c> format.</returns>
+    public static string FormatTime(TimeSpan value)
+    {
+        return DateTime.Today.Add(value).ToString("HH:mm", CultureInfo.InvariantCulture);
+    }
 
     /// <summary>
     /// Creates an independent copy of this settings instance.
@@ -87,7 +108,7 @@ public sealed class AppSettings
             Mode = Mode,
             CustomOn = CustomOn,
             CustomOff = CustomOff,
-            FadeMs = FadeMs
+            FadeMs = FadeMs,
         };
     }
 
@@ -107,29 +128,8 @@ public sealed class AppSettings
             Mode = Enum.IsDefined(Mode) ? Mode : defaults.Mode,
             CustomOn = TryParseTime(CustomOn, out _) ? CustomOn : defaults.CustomOn,
             CustomOff = TryParseTime(CustomOff, out _) ? CustomOff : defaults.CustomOff,
-            FadeMs = IsInRange(FadeMs, 0, MaximumFadeMilliseconds) ? FadeMs : defaults.FadeMs
+            FadeMs = IsInRange(FadeMs, 0, MaximumFadeMilliseconds) ? FadeMs : defaults.FadeMs,
         };
-    }
-
-    /// <summary>
-    /// Parses a portable 24-hour configuration time.
-    /// </summary>
-    /// <param name="value">The value in invariant <c>HH:mm</c> format.</param>
-    /// <param name="result">The parsed time when successful.</param>
-    /// <returns><see langword="true" /> when the value is valid; otherwise, <see langword="false" />.</returns>
-    public static bool TryParseTime(string? value, out TimeSpan result)
-    {
-        return TimeSpan.TryParseExact(value, @"hh\:mm", CultureInfo.InvariantCulture, out result);
-    }
-
-    /// <summary>
-    /// Formats a time for portable configuration storage.
-    /// </summary>
-    /// <param name="value">The time to format.</param>
-    /// <returns>The time in invariant <c>HH:mm</c> format.</returns>
-    public static string FormatTime(TimeSpan value)
-    {
-        return DateTime.Today.Add(value).ToString("HH:mm", CultureInfo.InvariantCulture);
     }
 
     private static int NormalizeTemperature(int value, int fallback)

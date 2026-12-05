@@ -42,7 +42,7 @@ internal static class SpinnerTestHelper
         {
             TimeUpDown time => time.ErrorMessage,
             NumericUpDown numeric => numeric.ErrorMessage,
-            _ => throw new ArgumentException("Not a spinner input.", nameof(control))
+            _ => throw new ArgumentException("Not a spinner input.", nameof(control)),
         };
     }
 

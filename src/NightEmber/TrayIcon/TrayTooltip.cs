@@ -45,7 +45,7 @@ internal static class TrayTooltip
                 ScheduleMode.Sunset => "Sunset to sunrise",
                 ScheduleMode.Custom when nextChange is not null => $"Set hours: {verb} {time}",
                 ScheduleMode.Custom => "Set hours",
-                _ => "Manual only"
+                _ => "Manual only",
             };
         }
 

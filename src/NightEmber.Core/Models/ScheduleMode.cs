@@ -18,5 +18,5 @@ public enum ScheduleMode
     /// <summary>
     /// Activates between user-defined times.
     /// </summary>
-    Custom
+    Custom,
 }

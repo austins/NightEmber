@@ -15,31 +15,6 @@ public sealed class SingleInstanceService : IDisposable
     private RegisteredWaitHandle? _registeredWait;
     private bool _disposed;
 
-    public void Dispose()
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _registeredWait?.Unregister(null);
-        _activationEvent?.Dispose();
-        if (IsPrimaryInstance)
-        {
-            try
-            {
-                _mutex.ReleaseMutex();
-            }
-            catch (ApplicationException)
-            {
-                // The process is already exiting and no longer owns the mutex.
-            }
-        }
-
-        _mutex.Dispose();
-        _disposed = true;
-    }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="SingleInstanceService" /> class
     /// and attempts to acquire primary-instance ownership.
@@ -118,5 +93,31 @@ public sealed class SingleInstanceService : IDisposable
             null,
             Timeout.Infinite,
             false);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _registeredWait?.Unregister(null);
+        _activationEvent?.Dispose();
+        if (IsPrimaryInstance)
+        {
+            try
+            {
+                _mutex.ReleaseMutex();
+            }
+            catch (ApplicationException)
+            {
+                // The process is already exiting and no longer owns the mutex.
+            }
+        }
+
+        _mutex.Dispose();
+        _disposed = true;
     }
 }

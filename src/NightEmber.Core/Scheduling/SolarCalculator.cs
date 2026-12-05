@@ -39,7 +39,7 @@ internal static class SolarCalculator
     private const double LocalMeanTimeRate = 0.06571;
     private const double LocalMeanTimeOffset = 6.622;
 
-    private static readonly IReadOnlyDictionary<string, double> TimeZoneLatitudes =
+    private static readonly Dictionary<string, double> TimeZoneLatitudes =
         new Dictionary<string, double>(StringComparer.Ordinal)
         {
             ["Eastern Standard Time"] = 40.0,
@@ -94,7 +94,7 @@ internal static class SolarCalculator
             ["Magallanes Standard Time"] = -53.2,
             ["South Africa Standard Time"] = -26.2,
             ["Egypt Standard Time"] = 30.0,
-            ["Morocco Standard Time"] = 33.6
+            ["Morocco Standard Time"] = 33.6,
         };
 
     /// <summary>
@@ -227,18 +227,3 @@ internal static class SolarCalculator
         return (value % maximum + maximum) % maximum;
     }
 }
-
-/// <summary>
-/// Represents the coordinates and source label used for solar calculations.
-/// </summary>
-/// <param name="Latitude">Latitude in degrees.</param>
-/// <param name="Longitude">Longitude in degrees.</param>
-/// <param name="Source">A human-readable description of the coordinate source.</param>
-public readonly record struct SolarLocation(double Latitude, double Longitude, string Source);
-
-/// <summary>
-/// Contains calculated local sunrise and sunset values.
-/// </summary>
-/// <param name="Sunrise">The local sunrise, if one occurs.</param>
-/// <param name="Sunset">The local sunset, if one occurs.</param>
-internal readonly record struct SunTimes(DateTime? Sunrise, DateTime? Sunset);

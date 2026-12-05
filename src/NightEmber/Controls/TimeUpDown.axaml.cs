@@ -22,7 +22,7 @@ public sealed partial class TimeUpDown : UserControl
 {
     private readonly bool _ready;
     private TimeSegment _selectedSegment = TimeSegment.Hour;
-    private IReadOnlyList<SegmentRange> _segments = [];
+    private List<SegmentRange> _segments = [];
     private bool _updatingText;
     private bool _validateEdits;
     private bool _isTextDirty;
@@ -47,6 +47,13 @@ public sealed partial class TimeUpDown : UserControl
         ValueTextBox.LostFocus += ValueTextBox_LostFocus;
         _ready = true;
         UpdateText();
+    }
+
+    private enum TimeSegment
+    {
+        Hour,
+        Minute,
+        Period,
     }
 
     /// <summary>
@@ -215,7 +222,7 @@ public sealed partial class TimeUpDown : UserControl
             TimeSegment.Hour => TimeSpan.FromHours(direction),
             TimeSegment.Minute => TimeSpan.FromMinutes(direction * MinuteIncrement),
             TimeSegment.Period => TimeSpan.FromHours(direction * 12),
-            _ => TimeSpan.Zero
+            _ => TimeSpan.Zero,
         };
 
         SetCurrentValue(TimeValueProperty, TimeValue + adjustment);
@@ -285,7 +292,7 @@ public sealed partial class TimeUpDown : UserControl
             TimeSegment.Hour => "Hour selected",
             TimeSegment.Minute => "Minute selected",
             TimeSegment.Period => "AM/PM selected",
-            _ => throw new InvalidOperationException("Unknown time segment.")
+            _ => throw new InvalidOperationException("Unknown time segment."),
         };
     }
 
@@ -419,13 +426,6 @@ public sealed partial class TimeUpDown : UserControl
     private void ValueTextBox_LostFocus(object? sender, RoutedEventArgs e)
     {
         CommitEdit();
-    }
-
-    private enum TimeSegment
-    {
-        Hour,
-        Minute,
-        Period
     }
 
     private readonly record struct SegmentRange(TimeSegment Segment, int Start, int Length);

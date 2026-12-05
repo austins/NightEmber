@@ -261,7 +261,7 @@ public sealed class SpinnerValidationTests
             : new NumericUpDown
             {
                 Maximum = 5000,
-                NumericValue = 300
+                NumericValue = 300,
             };
     }
 

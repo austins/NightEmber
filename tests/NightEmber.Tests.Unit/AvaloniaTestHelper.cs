@@ -82,7 +82,7 @@ internal static class AvaloniaTestHelper
         {
             Width = 400,
             Height = 300,
-            Content = content
+            Content = content,
         };
         Show(window);
         return window;

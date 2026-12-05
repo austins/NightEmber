@@ -45,7 +45,7 @@ public sealed class SpinnerAccessibilityTests
             var label = new Label
             {
                 Content = "Test _input",
-                Target = control
+                Target = control,
             };
             AutomationProperties.SetLabeledBy(control, label);
             AutomationProperties.SetHelpText(control, "Use Up and Down to adjust.");

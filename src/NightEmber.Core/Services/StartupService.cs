@@ -41,7 +41,7 @@ public sealed class StartupService
         Missing,
         Current,
         Stale,
-        OtherCopy
+        OtherCopy,
     }
 
     /// <summary>
@@ -81,6 +81,12 @@ public sealed class StartupService
     private static bool PathsEqual(string first, string second)
     {
         return string.Equals(Path.GetFullPath(first), Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string ToString(ReadOnlySpan<char> buffer)
+    {
+        var end = buffer.IndexOf('\0');
+        return (end < 0 ? buffer : buffer[..end]).ToString();
     }
 
     private ShortcutState GetShortcutState()
@@ -152,11 +158,5 @@ public sealed class StartupService
         {
             ShellLinkInterop.Release(link);
         }
-    }
-
-    private static string ToString(ReadOnlySpan<char> buffer)
-    {
-        var end = buffer.IndexOf('\0');
-        return (end < 0 ? buffer : buffer[..end]).ToString();
     }
 }

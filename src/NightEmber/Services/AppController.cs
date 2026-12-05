@@ -50,27 +50,6 @@ internal sealed class AppController : IDisposable
     private int _previewTemperature = ColorTemperature.NeutralKelvin;
     private int _previewBrightness = NeutralBrightnessPercent;
 
-    public void Dispose()
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        Volatile.Write(ref _exiting, 1);
-        UnsubscribeSystemEvents();
-        StopTimers();
-        if (!_neutralRestored)
-        {
-            TryResetGamma();
-        }
-
-        _window?.Close();
-        _tray?.Dispose();
-        _gammaService.Dispose();
-        _disposed = true;
-    }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="AppController" /> class.
     /// </summary>
@@ -106,6 +85,11 @@ internal sealed class AppController : IDisposable
     }
 
     /// <summary>
+    /// Occurs when <see cref="GammaError" /> is set or cleared.
+    /// </summary>
+    public event EventHandler? GammaErrorChanged;
+
+    /// <summary>
     /// Gets an independent copy of the active settings.
     /// </summary>
     public AppSettings CurrentSettings => _settings.Clone();
@@ -116,11 +100,6 @@ internal sealed class AppController : IDisposable
     public string? GammaError { get; private set; }
 
     /// <summary>
-    /// Occurs when <see cref="GammaError" /> is set or cleared.
-    /// </summary>
-    public event EventHandler? GammaErrorChanged;
-
-    /// <summary>
     /// Gets a value indicating whether sign-in startup is enabled.
     /// </summary>
     public bool IsStartupEnabled => _runtime.IsStartupEnabled;
@@ -129,6 +108,17 @@ internal sealed class AppController : IDisposable
     /// Gets a value indicating whether the last neutral restore left a display tinted, so the watchdog must retry it.
     /// </summary>
     public bool NeutralRestoreFailed { get; private set; }
+
+    private bool IsExiting => Volatile.Read(ref _exiting) != 0;
+
+    /// <summary>
+    /// Gets today's estimated sunrise and sunset information.
+    /// </summary>
+    /// <returns>The current solar estimate and its location source.</returns>
+    public static SolarSummary GetSolarSummary()
+    {
+        return ScheduleService.GetSolarSummary(DateTime.Now);
+    }
 
     /// <summary>
     /// Loads configuration and starts the tray, display, scheduling, and recovery services.
@@ -173,11 +163,11 @@ internal sealed class AppController : IDisposable
             {
                 _runtime.SaveSettings(_settings);
             }
-            catch (Exception ex) when (IsSettingsException(ex))
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
             {
                 loadResult = loadResult with
                 {
-                    Warning = $"Default settings could not be saved beside NightEmber.exe.\n\n{ex.Message}"
+                    Warning = $"Default settings could not be saved beside NightEmber.exe.\n\n{ex.Message}",
                 };
             }
         }
@@ -217,15 +207,6 @@ internal sealed class AppController : IDisposable
         _window = new MainWindow(this);
         _window.Closed += (_, _) => _window = null;
         BringToFront(_window);
-    }
-
-    /// <summary>
-    /// Gets today's estimated sunrise and sunset information.
-    /// </summary>
-    /// <returns>The current solar estimate and its location source.</returns>
-    public static SolarSummary GetSolarSummary()
-    {
-        return ScheduleService.GetSolarSummary(DateTime.Now);
     }
 
     /// <summary>
@@ -303,6 +284,27 @@ internal sealed class AppController : IDisposable
         {
             return $"Settings were saved, but sign-in startup could not be updated.\n\n{ex.Message}";
         }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        Volatile.Write(ref _exiting, 1);
+        UnsubscribeSystemEvents();
+        StopTimers();
+        if (!_neutralRestored)
+        {
+            TryResetGamma();
+        }
+
+        _window?.Close();
+        _tray?.Dispose();
+        _gammaService.Dispose();
+        _disposed = true;
     }
 
     internal void Exit()
@@ -403,6 +405,26 @@ internal sealed class AppController : IDisposable
         {
             // The dispatcher is already shutting down, so restore the displays directly.
             TryResetAllDisplays();
+        }
+    }
+
+    private static bool IsDisplayException(Exception exception)
+    {
+        return exception is Win32Exception;
+    }
+
+    private static void BringToFront(Window window)
+    {
+        window.Show();
+        window.Activate();
+
+        // Windows can deny foreground activation while the tray menu is closing, leaving the
+        // window behind others with only a flashing taskbar button. Toggling Topmost raises it anyway.
+        if (!window.IsActive)
+        {
+            window.Topmost = true;
+            window.Topmost = false;
+            window.Activate();
         }
     }
 
@@ -729,32 +751,5 @@ internal sealed class AppController : IDisposable
     private void OnDisplaySettingsChanged(object? sender, EventArgs e)
     {
         ScheduleDisplayReapply();
-    }
-
-    private static bool IsDisplayException(Exception exception)
-    {
-        return exception is Win32Exception;
-    }
-
-    private bool IsExiting => Volatile.Read(ref _exiting) != 0;
-
-    private static bool IsSettingsException(Exception exception)
-    {
-        return exception is IOException or UnauthorizedAccessException or System.Security.SecurityException;
-    }
-
-    private static void BringToFront(Window window)
-    {
-        window.Show();
-        window.Activate();
-
-        // Windows can deny foreground activation while the tray menu is closing, leaving the
-        // window behind others with only a flashing taskbar button. Toggling Topmost raises it anyway.
-        if (!window.IsActive)
-        {
-            window.Topmost = true;
-            window.Topmost = false;
-            window.Activate();
-        }
     }
 }

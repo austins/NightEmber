@@ -356,7 +356,7 @@ public sealed class GammaServiceTests
         service.OpenDisplays();
         Action[] operations =
         [
-            service.OpenDisplays, () => service.Apply(3400, 80), () => service.Reset(), () => service.RepairDrift()
+            service.OpenDisplays, () => service.Apply(3400, 80), () => service.Reset(), () => service.RepairDrift(),
         ];
 
         // Act

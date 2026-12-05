@@ -62,7 +62,7 @@ public sealed class SettingsServiceTests : IDisposable
                 Mode = ScheduleMode.Custom,
                 CustomOn = "19:30",
                 CustomOff = "05:45",
-                FadeMs = 950
+                FadeMs = 950,
             });
         result.IsFirstRun.Should().BeFalse();
         result.Warning.Should().BeNull();
@@ -171,7 +171,7 @@ public sealed class SettingsServiceTests : IDisposable
             Mode = ScheduleMode.Manual,
             CustomOn = "20:15",
             CustomOff = "08:30",
-            FadeMs = 1500
+            FadeMs = 1500,
         };
 
         // Act
@@ -200,7 +200,7 @@ public sealed class SettingsServiceTests : IDisposable
             Mode = (ScheduleMode)999,
             CustomOn = string.Empty,
             CustomOff = string.Empty,
-            FadeMs = int.MaxValue
+            FadeMs = int.MaxValue,
         };
 
         // Act

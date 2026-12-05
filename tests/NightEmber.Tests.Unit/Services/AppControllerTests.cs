@@ -142,7 +142,7 @@ public sealed class AppControllerTests
             Temperature = 100,
             Brightness = 80,
             Mode = ScheduleMode.Custom,
-            FadeMs = 0
+            FadeMs = 0,
         };
 
         // Act
@@ -195,7 +195,7 @@ public sealed class AppControllerTests
             {
                 Temperature = 5000,
                 Mode = ScheduleMode.Custom,
-                FadeMs = 0
+                FadeMs = 0,
             },
             true);
 
@@ -727,7 +727,7 @@ public sealed class AppControllerTests
             new AppSettings
             {
                 Mode = ScheduleMode.Custom,
-                FadeMs = 0
+                FadeMs = 0,
             });
         controller.UpdateSchedule(true);
         if (!on)
@@ -774,7 +774,7 @@ public sealed class AppControllerTests
             new AppSettings
             {
                 Mode = ScheduleMode.Custom,
-                FadeMs = 0
+                FadeMs = 0,
             });
         var neutral = GammaRampBuilder.Build(1, 1, 1, 1, true);
         foreach (var result in new[] { false, false, true, false, false, true })
@@ -947,7 +947,7 @@ public sealed class AppControllerTests
                     Temperature = 3400,
                     Brightness = 75,
                     Mode = ScheduleMode.Custom,
-                    FadeMs = fadeMilliseconds
+                    FadeMs = fadeMilliseconds,
                 });
         }
 

@@ -17,17 +17,6 @@ internal sealed class TrayIconService : IDisposable
     private string? _lastTooltip;
     private bool _disposed;
 
-    public void Dispose()
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _disposed = true;
-        _notifyIcon.Dispose();
-    }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="TrayIconService" /> class and adds the icon to the shell.
     /// </summary>
@@ -59,8 +48,8 @@ internal sealed class TrayIconService : IDisposable
                 new NativeMenuItemSeparator(),
                 settingsItem,
                 new NativeMenuItemSeparator(),
-                exitItem
-            ]
+                exitItem,
+            ],
         };
         _notifyIcon.Clicked += (_, _) => showSettings();
 
@@ -73,29 +62,6 @@ internal sealed class TrayIconService : IDisposable
     /// Gets the underlying icon so tests can inspect its menu, image, and tooltip.
     /// </summary>
     internal AvaloniaTrayIcon NotifyIcon => _notifyIcon;
-
-    /// <summary>
-    /// Updates the tray icon, toggle caption, and tooltip.
-    /// </summary>
-    /// <param name="isOn">Whether the tint is active.</param>
-    /// <param name="tooltip">The shell tooltip text.</param>
-    public void Update(bool isOn, string tooltip)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        tooltip = TrimTooltip(tooltip);
-
-        // The schedule poll refreshes the tray every few seconds; skip redundant shell updates.
-        if (_lastIsOn == isOn && string.Equals(_lastTooltip, tooltip, StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        _lastIsOn = isOn;
-        _lastTooltip = tooltip;
-        _notifyIcon.Icon = isOn ? _onIcon : _offIcon;
-        _toggleItem.Header = isOn ? "_Turn off now" : "_Turn on now";
-        _notifyIcon.ToolTipText = tooltip;
-    }
 
     /// <summary>
     /// Trims a tooltip to the length accepted by the Windows shell.
@@ -122,5 +88,39 @@ internal sealed class TrayIconService : IDisposable
         }
 
         return tooltip[..length];
+    }
+
+    /// <summary>
+    /// Updates the tray icon, toggle caption, and tooltip.
+    /// </summary>
+    /// <param name="isOn">Whether the tint is active.</param>
+    /// <param name="tooltip">The shell tooltip text.</param>
+    public void Update(bool isOn, string tooltip)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        tooltip = TrimTooltip(tooltip);
+
+        // The schedule poll refreshes the tray every few seconds; skip redundant shell updates.
+        if (_lastIsOn == isOn && string.Equals(_lastTooltip, tooltip, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _lastIsOn = isOn;
+        _lastTooltip = tooltip;
+        _notifyIcon.Icon = isOn ? _onIcon : _offIcon;
+        _toggleItem.Header = isOn ? "_Turn off now" : "_Turn on now";
+        _notifyIcon.ToolTipText = tooltip;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _notifyIcon.Dispose();
     }
 }

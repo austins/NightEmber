@@ -66,11 +66,19 @@ public static class ColorTemperature
             ? GreenLogCoefficient * Math.Log(temperature) - GreenLogAdjustment
             : GreenPowerCoefficient * Math.Pow(temperature - GreenPowerOffset, GreenPowerExponent);
 
-        var blue = temperature >= RedGreenThreshold
-            ? MaximumChannelValue
-            : temperature <= BlueThreshold
-                ? 0
-                : BlueLogCoefficient * Math.Log(temperature - BlueLogOffset) - BlueLogAdjustment;
+        double blue;
+        if (temperature >= RedGreenThreshold)
+        {
+            blue = MaximumChannelValue;
+        }
+        else if (temperature <= BlueThreshold)
+        {
+            blue = 0;
+        }
+        else
+        {
+            blue = BlueLogCoefficient * Math.Log(temperature - BlueLogOffset) - BlueLogAdjustment;
+        }
 
         return new RgbMultipliers(
             Math.Clamp(red, 0, MaximumChannelValue) / MaximumChannelValue,
@@ -78,11 +86,3 @@ public static class ColorTemperature
             Math.Clamp(blue, 0, MaximumChannelValue) / MaximumChannelValue);
     }
 }
-
-/// <summary>
-/// Contains normalized gamma-ramp multipliers for the red, green, and blue channels.
-/// </summary>
-/// <param name="Red">The red-channel multiplier.</param>
-/// <param name="Green">The green-channel multiplier.</param>
-/// <param name="Blue">The blue-channel multiplier.</param>
-public readonly record struct RgbMultipliers(double Red, double Green, double Blue);

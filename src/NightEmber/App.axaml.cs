@@ -18,13 +18,14 @@ public sealed partial class App : Application, IDisposable
     [
         "AccentButtonForeground",
         "AccentButtonForegroundPointerOver",
-        "AccentButtonForegroundPressed"
+        "AccentButtonForegroundPressed",
     ];
 
     private SingleInstanceService? _singleInstance;
     private WatchdogService? _watchdog;
     private AppController? _controller;
 
+    /// <inheritdoc />
     public void Dispose()
     {
         _controller?.Dispose();
@@ -43,6 +44,7 @@ public sealed partial class App : Application, IDisposable
         _singleInstance = null;
     }
 
+    /// <inheritdoc />
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -54,6 +56,7 @@ public sealed partial class App : Application, IDisposable
         }
     }
 
+    /// <inheritdoc />
     public override void OnFrameworkInitializationCompleted()
     {
         base.OnFrameworkInitializationCompleted();

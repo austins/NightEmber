@@ -93,6 +93,7 @@ public sealed partial class NumericUpDown : UserControl
         ValueTextBox.BringIntoView();
     }
 
+    /// <inheritdoc />
     protected override void OnGotFocus(FocusChangedEventArgs e)
     {
         base.OnGotFocus(e);
@@ -105,6 +106,7 @@ public sealed partial class NumericUpDown : UserControl
         }
     }
 
+    /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);

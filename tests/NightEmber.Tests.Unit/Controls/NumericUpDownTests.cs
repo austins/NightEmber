@@ -24,7 +24,7 @@ public sealed class NumericUpDownTests
             var control = new NumericUpDown
             {
                 Minimum = 10,
-                Maximum = 100
+                Maximum = 100,
             };
 
             // Act
@@ -119,7 +119,7 @@ public sealed class NumericUpDownTests
             var control = new NumericUpDown
             {
                 NumericValue = initial,
-                Increment = 10
+                Increment = 10,
             };
             var window = AvaloniaTestHelper.ShowInWindow(control);
             Focus(control);
@@ -170,7 +170,7 @@ public sealed class NumericUpDownTests
             var control = new NumericUpDown
             {
                 NumericValue = 25,
-                Increment = 5
+                Increment = 5,
             };
             var window = AvaloniaTestHelper.ShowInWindow(control);
             Input(control).Text = "40";
@@ -197,7 +197,7 @@ public sealed class NumericUpDownTests
                 new Binding(nameof(NumericUpDown.NumericValue))
                 {
                     Source = source,
-                    Mode = BindingMode.TwoWay
+                    Mode = BindingMode.TwoWay,
                 });
             Input(control).Text = "42";
 
@@ -291,7 +291,7 @@ public sealed class NumericUpDownTests
             var control = new NumericUpDown
             {
                 NumericValue = 25,
-                Increment = 5
+                Increment = 5,
             };
             var window = ShowWithNeighbor(control, out _);
             Focus(control);

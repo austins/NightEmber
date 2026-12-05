@@ -31,7 +31,8 @@ public sealed partial class MainWindow : Window
     private string _offHelpText = string.Empty;
 
     /// <summary>
-    /// Initializes the window for the XAML previewer only; the app always passes a controller.
+    /// Initializes a new instance of the <see cref="MainWindow" /> class for the XAML previewer only;
+    /// the app always passes a controller.
     /// </summary>
     public MainWindow()
     {
@@ -40,7 +41,7 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Initializes the settings window from the active application state.
+    /// Initializes a new instance of the <see cref="MainWindow" /> class from the active application state.
     /// </summary>
     /// <param name="controller">The application controller that owns settings and previews.</param>
     internal MainWindow(AppController controller)
@@ -50,6 +51,7 @@ public sealed partial class MainWindow : Window
         _offHelpText = AutomationProperties.GetHelpText(CustomOffInput) ?? string.Empty;
         LoadSettings(controller.CurrentSettings);
         ScheduleOptions.AddHandler(KeyDownEvent, ScheduleOptions_KeyDown, RoutingStrategies.Tunnel);
+
         // TextChanging is synchronous; TextChanged is posted and would arrive after programmatic updates finish.
         CustomTimePanel.AddHandler(TextBox.TextChangingEvent, ScheduleTimes_TextChanging);
         controller.GammaErrorChanged += Controller_GammaErrorChanged;
@@ -107,7 +109,7 @@ public sealed partial class MainWindow : Window
             Mode = mode,
             CustomOn = AppSettings.FormatTime(customOn),
             CustomOff = AppSettings.FormatTime(customOff),
-            FadeMs = fadeMilliseconds
+            FadeMs = fadeMilliseconds,
         };
     }
 
@@ -206,7 +208,7 @@ public sealed partial class MainWindow : Window
             Key.Right => FlowDirection == Avalonia.Media.FlowDirection.RightToLeft
                 ? -1
                 : 1,
-            _ => 0
+            _ => 0,
         };
 
         if (direction == 0)
@@ -229,15 +231,25 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        ScheduleMode mode;
+        if (SunsetModeRadio.IsChecked == true)
+        {
+            mode = ScheduleMode.Sunset;
+        }
+        else if (CustomModeRadio.IsChecked == true)
+        {
+            mode = ScheduleMode.Custom;
+        }
+        else
+        {
+            mode = ScheduleMode.Manual;
+        }
+
         var settings = BuildSettings(
             _originalTemperature,
             StrengthSlider.Value,
             BrightnessSlider.Value,
-            SunsetModeRadio.IsChecked == true
-                ? ScheduleMode.Sunset
-                : CustomModeRadio.IsChecked == true
-                    ? ScheduleMode.Custom
-                    : ScheduleMode.Manual,
+            mode,
             CustomOnInput.TimeValue,
             CustomOffInput.TimeValue,
             FadeDurationInput.NumericValue);
@@ -356,10 +368,12 @@ public sealed partial class MainWindow : Window
         var message = invalid
             ? "Set different turn-on and turn-off times. Matching times would never turn Night Ember on."
             : string.Empty;
+
         // The element stays visible (zero height when empty) so its automation peer exists and
         // the first text change is announced; a peer created at the same time as the text may not be.
         ScheduleErrorText.Text = message;
         ScheduleErrorText.Margin = invalid ? new Thickness(0, 4, 0, 0) : default;
+
         // Save focuses the turn-off editor, so the error must also be exposed there.
         AutomationProperties.SetHelpText(
             CustomOffInput,

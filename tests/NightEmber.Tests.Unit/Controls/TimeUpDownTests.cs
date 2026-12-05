@@ -154,7 +154,7 @@ public sealed class TimeUpDownTests
             var control = new TimeUpDown
             {
                 TimeValue = new TimeSpan(hour, minute, 0),
-                MinuteIncrement = 5
+                MinuteIncrement = 5,
             };
             var window = AvaloniaTestHelper.ShowInWindow(control);
             Focus(control);
@@ -324,7 +324,7 @@ public sealed class TimeUpDownTests
                 new Binding(nameof(TimeUpDown.TimeValue))
                 {
                     Source = source,
-                    Mode = BindingMode.TwoWay
+                    Mode = BindingMode.TwoWay,
                 });
             Input(control).Text = "21:45";
 

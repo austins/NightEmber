@@ -17,22 +17,13 @@ public sealed class WatchdogService : IDisposable
     private const string LauncherSwitch = "--watchdog-launcher";
     private const int InvalidArgumentsExitCode = 2;
     private const int LaunchFailedExitCode = 3;
+
     // Generous because antivirus can scan a freshly downloaded exe on its first launch.
     private const int LauncherTimeoutMilliseconds = 30_000;
+
     private readonly EventWaitHandle _orderlyExitEvent;
     private readonly string _eventName;
     private bool _disposed;
-
-    public void Dispose()
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        _orderlyExitEvent.Dispose();
-        _disposed = true;
-    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WatchdogService" /> class with
@@ -42,44 +33,6 @@ public sealed class WatchdogService : IDisposable
     {
         _eventName = EventPrefix + Guid.NewGuid().ToString("N");
         _orderlyExitEvent = new EventWaitHandle(false, EventResetMode.ManualReset, _eventName);
-    }
-
-    /// <summary>
-    /// Starts the current executable in internal watchdog mode.
-    /// </summary>
-    /// <remarks>
-    /// The watchdog receives the main process ID and a randomly named event. Its entry point
-    /// dispatches to watchdog mode before loading Avalonia, so it creates no application,
-    /// settings window, tray icon, or controller. It is started through a short-lived launcher
-    /// process so it is not a descendant of the main process; tools that kill a whole process
-    /// tree, such as an IDE's stop command, therefore leave it running to restore the displays.
-    /// </remarks>
-    /// <exception cref="InvalidOperationException">Thrown when the watchdog could not be started.</exception>
-    public void Start()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        using var launcher = StartProcess(LauncherSwitch, Environment.ProcessId, _eventName);
-        if (!launcher.WaitForExit(LauncherTimeoutMilliseconds))
-        {
-            throw new InvalidOperationException("The display cleanup watchdog did not start in time.");
-        }
-
-        if (launcher.ExitCode != 0)
-        {
-            throw new InvalidOperationException(
-                $"The display cleanup watchdog did not start (exit code {launcher.ExitCode}).");
-        }
-    }
-
-    /// <summary>
-    /// Signals that the main process completed normal gamma cleanup.
-    /// </summary>
-    public void SignalOrderlyExit()
-    {
-        if (!_disposed)
-        {
-            _orderlyExitEvent.Set();
-        }
     }
 
     /// <summary>
@@ -145,6 +98,56 @@ public sealed class WatchdogService : IDisposable
     public static bool IsProcessMonitoringException(Exception exception)
     {
         return exception is ArgumentException or InvalidOperationException or Win32Exception;
+    }
+
+    /// <summary>
+    /// Starts the current executable in internal watchdog mode.
+    /// </summary>
+    /// <remarks>
+    /// The watchdog receives the main process ID and a randomly named event. Its entry point
+    /// dispatches to watchdog mode before loading Avalonia, so it creates no application,
+    /// settings window, tray icon, or controller. It is started through a short-lived launcher
+    /// process so it is not a descendant of the main process; tools that kill a whole process
+    /// tree, such as an IDE's stop command, therefore leave it running to restore the displays.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">Thrown when the watchdog could not be started.</exception>
+    public void Start()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        using var launcher = StartProcess(LauncherSwitch, Environment.ProcessId, _eventName);
+        if (!launcher.WaitForExit(LauncherTimeoutMilliseconds))
+        {
+            throw new InvalidOperationException("The display cleanup watchdog did not start in time.");
+        }
+
+        if (launcher.ExitCode != 0)
+        {
+            throw new InvalidOperationException(
+                $"The display cleanup watchdog did not start (exit code {launcher.ExitCode}).");
+        }
+    }
+
+    /// <summary>
+    /// Signals that the main process completed normal gamma cleanup.
+    /// </summary>
+    public void SignalOrderlyExit()
+    {
+        if (!_disposed)
+        {
+            _orderlyExitEvent.Set();
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _orderlyExitEvent.Dispose();
+        _disposed = true;
     }
 
     internal static int RunFromCommandLine(
@@ -263,7 +266,7 @@ public sealed class WatchdogService : IDisposable
         {
             UseShellExecute = false,
             CreateNoWindow = true,
-            WorkingDirectory = AppContext.BaseDirectory
+            WorkingDirectory = AppContext.BaseDirectory,
         };
         startInfo.ArgumentList.Add(mode);
         startInfo.ArgumentList.Add(processId.ToString(CultureInfo.InvariantCulture));
@@ -289,7 +292,8 @@ public sealed class WatchdogService : IDisposable
     private sealed class ProcessWaitHandle : WaitHandle
     {
         /// <summary>
-        /// Initializes a wait handle over a process handle without taking ownership.
+        /// Initializes a new instance of the <see cref="ProcessWaitHandle" /> class over a process handle
+        /// without taking ownership.
         /// </summary>
         /// <param name="process">The process whose exit should signal the handle.</param>
         public ProcessWaitHandle(Process process)

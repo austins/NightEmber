@@ -286,7 +286,7 @@ public sealed class ScheduleServiceTests
         {
             Mode = ScheduleMode.Custom,
             CustomOn = on,
-            CustomOff = off
+            CustomOff = off,
         };
     }
 

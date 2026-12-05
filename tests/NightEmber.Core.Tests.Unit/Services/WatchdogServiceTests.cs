@@ -45,7 +45,7 @@ public sealed class WatchdogServiceTests
         [
             new ArgumentException("parent no longer exists"),
             new InvalidOperationException(),
-            new System.ComponentModel.Win32Exception()
+            new System.ComponentModel.Win32Exception(),
         ];
         var resetCounts = new List<int>();
 
@@ -309,7 +309,7 @@ public sealed class WatchdogServiceTests
             ["--watchdog", "not-a-number", validEvent],
             ["--watchdog", "42", @"Local\NightEmber.Other.0123456789abcdef0123456789abcdef"],
             ["--watchdog", "42", @"Local\NightEmber.Watchdog.not-a-guid"],
-            ["--watchdog", "42", @"Local\NightEmber.Watchdog.01234567-89ab-cdef-0123-456789abcdef"]
+            ["--watchdog", "42", @"Local\NightEmber.Watchdog.01234567-89ab-cdef-0123-456789abcdef"],
         ];
 
         // Act
@@ -336,7 +336,9 @@ public sealed class WatchdogServiceTests
         // Arrange
         Exception[] exceptions =
         [
-            new ArgumentException(), new InvalidOperationException(), new System.ComponentModel.Win32Exception()
+            new ArgumentException("Invalid argument."),
+            new InvalidOperationException(),
+            new System.ComponentModel.Win32Exception(),
         ];
 
         // Act

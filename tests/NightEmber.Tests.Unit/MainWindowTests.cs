@@ -85,7 +85,7 @@ public sealed class MainWindowTests
                 Find<CheckBox>(window, "StartupCheckBox"),
                 CancelButton(window),
                 Find<Button>(window, "SaveButton"),
-                Find<Slider>(window, "StrengthSlider")
+                Find<Slider>(window, "StrengthSlider"),
             };
 
             // Act
@@ -123,7 +123,7 @@ public sealed class MainWindowTests
                 Find<Slider>(window, "BrightnessSlider"),
                 Find<RadioButton>(window, radioName),
                 Input(Find<NumericUpDown>(window, "FadeDurationInput")),
-                Find<CheckBox>(window, "StartupCheckBox")
+                Find<CheckBox>(window, "StartupCheckBox"),
             };
 
             // Act
@@ -392,7 +392,7 @@ public sealed class MainWindowTests
             {
                 Find<TimeUpDown>(window, "CustomOnInput"),
                 Find<TimeUpDown>(window, "CustomOffInput"),
-                Find<NumericUpDown>(window, "FadeDurationInput")
+                Find<NumericUpDown>(window, "FadeDurationInput"),
             }.Select(Input);
 
             // Act
@@ -453,7 +453,7 @@ public sealed class MainWindowTests
                 ("BrightnessSlider", "Brightness", "Alt+B"),
                 ("CustomOnInput", "Turn on", "Alt+O"),
                 ("CustomOffInput", "Turn off", "Alt+F"),
-                ("FadeDurationInput", "Transition duration (0 to 5000 ms)", "Alt+T")
+                ("FadeDurationInput", "Transition duration (0 to 5000 ms)", "Alt+T"),
             ];
 
             foreach (var (name, label, shortcut) in expected)
@@ -484,7 +484,7 @@ public sealed class MainWindowTests
                     Find<RadioButton>(window, "ManualModeRadio"),
                     Find<RadioButton>(window, "SunsetModeRadio"),
                     Find<RadioButton>(window, "CustomModeRadio"),
-                    Find<CheckBox>(window, "StartupCheckBox")
+                    Find<CheckBox>(window, "StartupCheckBox"),
                 }
                 .Select(static control => ControlAutomationPeer.CreatePeerForElement(control).GetName())
                 .ToArray();
