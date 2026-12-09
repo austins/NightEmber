@@ -4,57 +4,69 @@ using System.Collections.Concurrent;
 
 namespace NightEmber.Tests.Unit;
 
-public sealed class AvaloniaTestHelperTests
+internal sealed class AvaloniaTestHelperTests
 {
-    [Fact]
+    [Test]
     public async Task RunAsync_ConcurrentActions_RunOneAtATimeOnTheUiThreadWithSeparateApplications()
     {
         // Arrange
         const int actionCount = 4;
         var running = 0;
-        var results = new ConcurrentQueue<(bool Overlapped, bool OnUiThread, Application? Application)>();
+        var results = new ConcurrentQueue<(bool Overlapped, bool StayedOnUiThread, Application? Application)>();
 
         // Act
         await Task.WhenAll(
             Enumerable
                 .Range(0, actionCount)
-                .Select(_ => AvaloniaTestHelper.RunAsync(() =>
+                .Select(_ => AvaloniaTestHelper.RunAsync(async () =>
                 {
                     var overlapped = Interlocked.Increment(ref running) != 1;
-                    results.Enqueue((overlapped, Dispatcher.UIThread.CheckAccess(), Application.Current));
-                    Thread.Yield();
+                    var onUiThread = Dispatcher.UIThread.CheckAccess();
+                    var application = Application.Current;
+                    await Task.Yield();
+                    var stayedOnUiThread = onUiThread &&
+                        Dispatcher.UIThread.CheckAccess() &&
+                        ReferenceEquals(application, Application.Current);
+                    results.Enqueue((overlapped, stayedOnUiThread, application));
                     Interlocked.Decrement(ref running);
                 })));
 
         // Assert
-        results.Should().HaveCount(actionCount);
-        results.Should().OnlyContain(result => !result.Overlapped && result.OnUiThread);
-        results.Should().OnlyContain(result => result.Application != null);
-        results.Should().OnlyHaveUniqueItems(result => result.Application);
+        await Assert.That(results).All(static result => !result.Overlapped && result.StayedOnUiThread)
+            .And.All(static result => result.Application != null)
+            .And.Count().IsEqualTo(actionCount);
+        await Assert.That(results.Select(static result => result.Application)).HasDistinctItems();
     }
 
-    [Fact]
-    public async Task RunAsync_ActionThrows_PropagatesFailureAndAllowsNextAction()
+    [Test]
+    public async Task RunAsync_ActionThrows_PropagatesFailureAndAllowsNextAction(CancellationToken cancellationToken)
     {
         // Arrange
         var expected = new InvalidOperationException("test failure");
         var nextActionRan = false;
+        var failingAction = () => AvaloniaTestHelper.RunAsync(async () =>
+        {
+            await Task.Yield();
+            throw expected;
+        });
 
         // Act
-        var exception = await Record.ExceptionAsync(() => AvaloniaTestHelper.RunAsync(() => throw expected));
-        await AvaloniaTestHelper
-            .RunAsync(() => nextActionRan = true)
-            .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        var exception = await Assert.That(failingAction).ThrowsExactly<InvalidOperationException>();
+        await AvaloniaTestHelper.RunAsync(() =>
+        {
+            nextActionRan = true;
+            return Task.CompletedTask;
+        }).WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
 
         // Assert
-        exception.Should().BeSameAs(expected);
-        nextActionRan.Should().BeTrue();
+        await Assert.That(exception).IsSameReferenceAs(expected);
+        await Assert.That(nextActionRan).IsTrue();
     }
 
-    [Fact]
+    [Test]
     public async Task FlushDispatcher_QueuedBackgroundWork_RunsBeforeReturning()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var ran = false;
@@ -64,7 +76,7 @@ public sealed class AvaloniaTestHelperTests
             AvaloniaTestHelper.FlushDispatcher();
 
             // Assert
-            ran.Should().BeTrue();
+            await Assert.That(ran).IsTrue();
         });
     }
 }

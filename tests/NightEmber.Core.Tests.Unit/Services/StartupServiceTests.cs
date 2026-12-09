@@ -2,7 +2,7 @@ using NightEmber.Core.Services;
 
 namespace NightEmber.Core.Tests.Unit.Services;
 
-public sealed class StartupServiceTests : IDisposable
+internal sealed class StartupServiceTests : IDisposable
 {
     private readonly string _directory = Directory.CreateTempSubdirectory("NightEmber.StartupServiceTests.").FullName;
 
@@ -23,8 +23,8 @@ public sealed class StartupServiceTests : IDisposable
         Directory.Delete(_directory, true);
     }
 
-    [Fact]
-    public void SetEnabled_True_CreatesShortcutForThisExecutable()
+    [Test]
+    public async Task SetEnabled_True_CreatesShortcutForThisExecutable()
     {
         // Arrange
         var service = new StartupService(ShortcutPath, ExecutablePath);
@@ -34,13 +34,13 @@ public sealed class StartupServiceTests : IDisposable
         service.SetEnabled(true);
 
         // Assert
-        enabledBefore.Should().BeFalse();
-        File.Exists(ShortcutPath).Should().BeTrue();
-        service.IsEnabled.Should().BeTrue();
+        await Assert.That(enabledBefore).IsFalse();
+        await Assert.That(File.Exists(ShortcutPath)).IsTrue();
+        await Assert.That(service.IsEnabled).IsTrue();
     }
 
-    [Fact]
-    public void SetEnabled_TrueWhenAlreadyCurrent_LeavesShortcutUntouched()
+    [Test]
+    public async Task SetEnabled_TrueWhenAlreadyCurrent_LeavesShortcutUntouched()
     {
         // Arrange
         var service = new StartupService(ShortcutPath, ExecutablePath);
@@ -52,11 +52,11 @@ public sealed class StartupServiceTests : IDisposable
         service.SetEnabled(true);
 
         // Assert
-        File.GetLastWriteTimeUtc(ShortcutPath).Should().Be(marker);
+        await Assert.That(File.GetLastWriteTimeUtc(ShortcutPath)).IsEqualTo(marker);
     }
 
-    [Fact]
-    public void SetEnabled_False_RemovesThisExecutablesShortcut()
+    [Test]
+    public async Task SetEnabled_False_RemovesThisExecutablesShortcut()
     {
         // Arrange
         var service = new StartupService(ShortcutPath, ExecutablePath);
@@ -67,12 +67,12 @@ public sealed class StartupServiceTests : IDisposable
         service.SetEnabled(false);
 
         // Assert
-        File.Exists(ShortcutPath).Should().BeFalse();
-        service.IsEnabled.Should().BeFalse();
+        await Assert.That(File.Exists(ShortcutPath)).IsFalse();
+        await Assert.That(service.IsEnabled).IsFalse();
     }
 
-    [Fact]
-    public void ShortcutForOtherExistingCopy_IsNotEnabledAndDisablingLeavesIt()
+    [Test]
+    public async Task ShortcutForOtherExistingCopy_IsNotEnabledAndDisablingLeavesIt()
     {
         // Arrange
         new StartupService(ShortcutPath, OtherExecutablePath).SetEnabled(true);
@@ -83,13 +83,13 @@ public sealed class StartupServiceTests : IDisposable
         service.SetEnabled(false);
 
         // Assert
-        enabled.Should().BeFalse();
-        File.Exists(ShortcutPath).Should().BeTrue();
-        new StartupService(ShortcutPath, OtherExecutablePath).IsEnabled.Should().BeTrue();
+        await Assert.That(enabled).IsFalse();
+        await Assert.That(File.Exists(ShortcutPath)).IsTrue();
+        await Assert.That(new StartupService(ShortcutPath, OtherExecutablePath).IsEnabled).IsTrue();
     }
 
-    [Fact]
-    public void SetEnabled_TrueOverOtherCopy_RetargetsShortcut()
+    [Test]
+    public async Task SetEnabled_TrueOverOtherCopy_RetargetsShortcut()
     {
         // Arrange
         var other = new StartupService(ShortcutPath, OtherExecutablePath);
@@ -100,12 +100,12 @@ public sealed class StartupServiceTests : IDisposable
         service.SetEnabled(true);
 
         // Assert
-        service.IsEnabled.Should().BeTrue();
-        other.IsEnabled.Should().BeFalse();
+        await Assert.That(service.IsEnabled).IsTrue();
+        await Assert.That(other.IsEnabled).IsFalse();
     }
 
-    [Fact]
-    public void SetEnabled_FalseWithShortcutToMissingExecutable_RemovesStaleShortcut()
+    [Test]
+    public async Task SetEnabled_FalseWithShortcutToMissingExecutable_RemovesStaleShortcut()
     {
         // Arrange
         var movedPath = CreateFile("moved", "NightEmber.exe");
@@ -118,15 +118,15 @@ public sealed class StartupServiceTests : IDisposable
         service.SetEnabled(false);
 
         // Assert
-        enabled.Should().BeFalse();
-        File.Exists(ShortcutPath).Should().BeFalse();
+        await Assert.That(enabled).IsFalse();
+        await Assert.That(File.Exists(ShortcutPath)).IsFalse();
     }
 
-    [Fact]
-    public void SetEnabled_FalseWithUnreadableShortcut_RemovesIt()
+    [Test]
+    public async Task SetEnabled_FalseWithUnreadableShortcut_RemovesIt()
     {
         // Arrange
-        File.WriteAllText(ShortcutPath, "not a shortcut");
+        await File.WriteAllTextAsync(ShortcutPath, "not a shortcut");
         var service = new StartupService(ShortcutPath, ExecutablePath);
 
         // Act
@@ -134,8 +134,8 @@ public sealed class StartupServiceTests : IDisposable
         service.SetEnabled(false);
 
         // Assert
-        enabled.Should().BeFalse();
-        File.Exists(ShortcutPath).Should().BeFalse();
+        await Assert.That(enabled).IsFalse();
+        await Assert.That(File.Exists(ShortcutPath)).IsFalse();
     }
 
     private string CreateFile(string folder, string name)

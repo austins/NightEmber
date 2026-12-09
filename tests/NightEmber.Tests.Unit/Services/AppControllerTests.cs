@@ -4,13 +4,14 @@ using NightEmber.Core.Models;
 using NightEmber.Core.Services;
 using NightEmber.Services;
 using NightEmber.Tests.Shared;
+using TUnit.Assertions.Enums;
 
 namespace NightEmber.Tests.Unit.Services;
 
-public sealed class AppControllerTests
+internal sealed class AppControllerTests
 {
-    [Fact]
-    public void Preview_DuplicateSuccessfulValues_AppliesOnceAndCancelRestoresSavedState()
+    [Test]
+    public async Task Preview_DuplicateSuccessfulValues_AppliesOnceAndCancelRestoresSavedState()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -24,13 +25,13 @@ public sealed class AppControllerTests
         fixture.Controller.CancelPreview();
 
         // Assert
-        previewStates.Should().Equal((4000d, 80d));
-        fixture.Gamma.Applied.Should().Equal((4000d, 80d), (3400d, 75d));
-        fixture.Controller.CurrentSettings.Temperature.Should().Be(3400);
+        await Assert.That(previewStates).IsEquivalentTo([(4000d, 80d)]);
+        await Assert.That(fixture.Gamma.Applied).IsEquivalentTo([(4000d, 80d), (3400d, 75d)], CollectionOrdering.Matching);
+        await Assert.That(fixture.Controller.CurrentSettings.Temperature).IsEqualTo(3400);
     }
 
-    [Fact]
-    public void Preview_RejectedRamp_IsRetriedRatherThanRemembered()
+    [Test]
+    public async Task Preview_RejectedRamp_IsRetriedRatherThanRemembered()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -41,11 +42,11 @@ public sealed class AppControllerTests
         fixture.Controller.Preview(4000, 80);
 
         // Assert
-        fixture.Gamma.Applied.Should().Equal((4000d, 80d), (4000d, 80d));
+        await Assert.That(fixture.Gamma.Applied).IsEquivalentTo([(4000d, 80d), (4000d, 80d)], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Preview_DuringFade_StopsOldTimerAndCancelReturnsToSavedTarget()
+    [Test]
+    public async Task Preview_DuringFade_StopsOldTimerAndCancelReturnsToSavedTarget()
     {
         // Arrange
         using var fixture = new ControllerFixture(1000);
@@ -61,12 +62,12 @@ public sealed class AppControllerTests
         fixture.Controller.CancelPreview();
 
         // Assert
-        fade.IsRunning.Should().BeFalse();
-        fixture.Gamma.Applied.Should().Equal((4950d, 87.5d), (4200d, 90d), (3400d, 75d));
+        await Assert.That(fade.IsRunning).IsFalse();
+        await Assert.That(fixture.Gamma.Applied).IsEquivalentTo([(4950d, 87.5d), (4200d, 90d), (3400d, 75d)], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Toggle_DuringPreview_EndsPreviewAndFollowsLogicalTintState()
+    [Test]
+    public async Task Toggle_DuringPreview_EndsPreviewAndFollowsLogicalTintState()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -79,11 +80,11 @@ public sealed class AppControllerTests
         fixture.Controller.UpdateSchedule(false);
 
         // Assert
-        fixture.Gamma.Applied.Should().Equal((3400d, 75d), (4200d, 90d), (6500d, 100d));
+        await Assert.That(fixture.Gamma.Applied).IsEquivalentTo([(3400d, 75d), (4200d, 90d), (6500d, 100d)], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Toggle_DuringFade_StartsReverseFadeFromLastAppliedValues()
+    [Test]
+    public async Task Toggle_DuringFade_StartsReverseFadeFromLastAppliedValues()
     {
         // Arrange
         using var fixture = new ControllerFixture(1000);
@@ -104,14 +105,14 @@ public sealed class AppControllerTests
         reverseFade.Fire();
 
         // Assert
-        firstFade.IsRunning.Should().BeFalse();
-        intermediateStates.Should().Equal((4950d, 87.5d), (5725d, 93.75d));
-        reverseFade.IsRunning.Should().BeFalse();
-        fixture.Gamma.Applied[^1].Should().Be((6500d, 100d));
+        await Assert.That(firstFade.IsRunning).IsFalse();
+        await Assert.That(intermediateStates).IsEquivalentTo([(4950d, 87.5d), (5725d, 93.75d)], CollectionOrdering.Matching);
+        await Assert.That(reverseFade.IsRunning).IsFalse();
+        await Assert.That(fixture.Gamma.Applied[^1]).IsEqualTo((6500d, 100d));
     }
 
-    [Fact]
-    public void UpdateSchedule_ManualOverride_ExpiresAtNextBoundary()
+    [Test]
+    public async Task UpdateSchedule_ManualOverride_ExpiresAtNextBoundary()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -127,11 +128,11 @@ public sealed class AppControllerTests
         fixture.Controller.UpdateSchedule(false);
 
         // Assert
-        fixture.Gamma.Applied.Should().Equal((3400d, 75d), (6500d, 100d));
+        await Assert.That(fixture.Gamma.Applied).IsEquivalentTo([(3400d, 75d), (6500d, 100d)], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void SaveSettings_PreviewActive_PersistsNormalizedSettingsBeforeApplyAndStartup()
+    [Test]
+    public async Task SaveSettings_PreviewActive_PersistsNormalizedSettingsBeforeApplyAndStartup()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -150,16 +151,16 @@ public sealed class AppControllerTests
         fixture.Controller.CancelPreview();
 
         // Assert
-        warning.Should().BeNull();
-        fixture.Events.Should().Equal("save", "apply", "startup:True");
-        fixture.Runtime.Saved.Should().NotBeNull();
-        fixture.Runtime.Saved.Temperature.Should().Be(3400);
-        fixture.Controller.CurrentSettings.Should().BeEquivalentTo(fixture.Runtime.Saved);
-        fixture.Gamma.Applied[^1].Should().Be((3400d, 80d));
+        await Assert.That(warning).IsNull();
+        await Assert.That(fixture.Events).IsEquivalentTo(["save", "apply", "startup:True"], CollectionOrdering.Matching);
+        await Assert.That(fixture.Runtime.Saved).IsNotNull();
+        await Assert.That(fixture.Runtime.Saved.Temperature).IsEqualTo(3400);
+        await Assert.That(fixture.Controller.CurrentSettings).IsEquivalentTo(fixture.Runtime.Saved);
+        await Assert.That(fixture.Gamma.Applied[^1]).IsEqualTo((3400d, 80d));
     }
 
-    [Fact]
-    public void SaveSettings_SaveFails_PreservesPreviewAndPreviouslySavedConfiguration()
+    [Test]
+    public async Task SaveSettings_SaveFails_PreservesPreviewAndPreviouslySavedConfiguration()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -168,22 +169,21 @@ public sealed class AppControllerTests
         fixture.Events.Clear();
 
         // Act
-        var exception = Record.Exception(() =>
-            fixture.Controller.SaveSettings(new AppSettings { Temperature = 5000 }, true));
-
+        var exception = await Assert.That(() => fixture.Controller.SaveSettings(new AppSettings { Temperature = 5000 }, true))
+            .ThrowsExactly<IOException>();
         fixture.Controller.UpdateSchedule(true);
         var eventsAfterFailedSave = fixture.Events.ToArray();
         fixture.Controller.CancelPreview();
 
         // Assert
-        exception.Should().BeOfType<IOException>().Which.Message.Should().Be("disk full");
-        eventsAfterFailedSave.Should().Equal("save");
-        fixture.Controller.CurrentSettings.Temperature.Should().Be(3400);
-        fixture.Gamma.Applied[^1].Should().Be((3400d, 75d));
+        await Assert.That(exception?.Message).IsEqualTo("disk full");
+        await Assert.That(eventsAfterFailedSave).IsEquivalentTo(["save"]);
+        await Assert.That(fixture.Controller.CurrentSettings.Temperature).IsEqualTo(3400);
+        await Assert.That(fixture.Gamma.Applied[^1]).IsEqualTo((3400d, 75d));
     }
 
-    [Fact]
-    public void SaveSettings_StartupFails_ReturnsWarningAfterSavedStateIsApplied()
+    [Test]
+    public async Task SaveSettings_StartupFails_ReturnsWarningAfterSavedStateIsApplied()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -200,14 +200,15 @@ public sealed class AppControllerTests
             true);
 
         // Assert
-        warning.Should().Contain("Settings were saved").And.Contain("denied");
-        fixture.Events.Should().Equal("save", "apply", "startup:True");
-        fixture.Controller.CurrentSettings.Temperature.Should().Be(5000);
-        fixture.Gamma.Applied.Should().Equal((5000d, 100d));
+        await Assert.That(warning).Contains("Settings were saved");
+        await Assert.That(warning).Contains("denied");
+        await Assert.That(fixture.Events).IsEquivalentTo(["save", "apply", "startup:True"], CollectionOrdering.Matching);
+        await Assert.That(fixture.Controller.CurrentSettings.Temperature).IsEqualTo(5000);
+        await Assert.That(fixture.Gamma.Applied).IsEquivalentTo([(5000d, 100d)]);
     }
 
-    [Fact]
-    public void SaveSettings_ManualOverrideActive_ClearsOverrideAndReturnsIndependentSettings()
+    [Test]
+    public async Task SaveSettings_ManualOverrideActive_ClearsOverrideAndReturnsIndependentSettings()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -219,13 +220,13 @@ public sealed class AppControllerTests
         fixture.Controller.SaveSettings(settings, false);
 
         // Assert
-        fixture.Gamma.Applied[^1].Should().Be((3400d, 75d));
-        fixture.Controller.CurrentSettings.Should().NotBeSameAs(settings);
-        fixture.Controller.CurrentSettings.Should().NotBeSameAs(fixture.Controller.CurrentSettings);
+        await Assert.That(fixture.Gamma.Applied[^1]).IsEqualTo((3400d, 75d));
+        await Assert.That(fixture.Controller.CurrentSettings).IsNotSameReferenceAs(settings);
+        await Assert.That(fixture.Controller.CurrentSettings).IsNotSameReferenceAs(fixture.Controller.CurrentSettings);
     }
 
-    [Fact]
-    public void SaveSettings_UnrelatedStartupFailure_PropagatesAfterPersistingAndApplying()
+    [Test]
+    public async Task SaveSettings_UnrelatedStartupFailure_PropagatesAfterPersistingAndApplying()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -235,15 +236,15 @@ public sealed class AppControllerTests
         Action save = () => fixture.Controller.SaveSettings(fixture.Controller.CurrentSettings, false);
 
         // Assert
-        save.Should().Throw<NotSupportedException>().WithMessage("unrelated");
-        fixture.Events.Should().Equal("save", "apply", "startup:False");
+        await Assert.That(save).Throws<NotSupportedException>().WithMessage("unrelated", StringComparison.OrdinalIgnoreCase);
+        await Assert.That(fixture.Events).IsEquivalentTo(["save", "apply", "startup:False"], CollectionOrdering.Matching);
     }
 
-    [Theory]
-    [InlineData(PowerModes.Resume, 1)]
-    [InlineData(PowerModes.Suspend, 0)]
-    [InlineData(PowerModes.StatusChange, 0)]
-    public void OnPowerModeChanged_OnlyResume_PostsReapply(PowerModes mode, int expectedPosts)
+    [Test]
+    [Arguments(PowerModes.Resume, 1)]
+    [Arguments(PowerModes.Suspend, 0)]
+    [Arguments(PowerModes.StatusChange, 0)]
+    public async Task OnPowerModeChanged_OnlyResume_PostsReapply(PowerModes mode, int expectedPosts)
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -252,15 +253,15 @@ public sealed class AppControllerTests
         fixture.Controller.OnPowerModeChanged(fixture, new PowerModeChangedEventArgs(mode));
 
         // Assert
-        fixture.Runtime.Posted.Should().HaveCount(expectedPosts);
-        fixture.Gamma.Applied.Should().BeEmpty();
+        await Assert.That(fixture.Runtime.Posted).Count().IsEqualTo(expectedPosts);
+        await Assert.That(fixture.Gamma.Applied).IsEmpty();
     }
 
-    [Theory]
-    [InlineData(SessionSwitchReason.SessionUnlock, 1)]
-    [InlineData(SessionSwitchReason.SessionLock, 0)]
-    [InlineData(SessionSwitchReason.SessionLogon, 0)]
-    public void OnSessionSwitch_OnlyUnlock_PostsReapply(SessionSwitchReason reason, int expectedPosts)
+    [Test]
+    [Arguments(SessionSwitchReason.SessionUnlock, 1)]
+    [Arguments(SessionSwitchReason.SessionLock, 0)]
+    [Arguments(SessionSwitchReason.SessionLogon, 0)]
+    public async Task OnSessionSwitch_OnlyUnlock_PostsReapply(SessionSwitchReason reason, int expectedPosts)
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -269,13 +270,13 @@ public sealed class AppControllerTests
         fixture.Controller.OnSessionSwitch(fixture, new SessionSwitchEventArgs(reason));
 
         // Assert
-        fixture.Runtime.Posted.Should().HaveCount(expectedPosts);
+        await Assert.That(fixture.Runtime.Posted).Count().IsEqualTo(expectedPosts);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ReapplyDisplays_RepeatedNotifications_DebouncesAndRestoresPreviewOrScheduledState(bool preview)
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ReapplyDisplays_RepeatedNotifications_DebouncesAndRestoresPreviewOrScheduledState(bool preview)
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -296,16 +297,16 @@ public sealed class AppControllerTests
         reapply.Fire();
 
         // Assert
-        reapply.StartCount.Should().Be(2);
-        reapply.Interval.Should().Be(TimeSpan.FromMilliseconds(1200));
-        eventsBeforeTick.Should().BeEmpty();
-        fixture.Events.Should().Equal("open", "apply");
-        reapply.IsRunning.Should().BeFalse();
-        fixture.Gamma.Applied[^1].Should().Be(preview ? (4200d, 90d) : (3400d, 75d));
+        await Assert.That(reapply.StartCount).IsEqualTo(2);
+        await Assert.That(reapply.Interval).IsEqualTo(TimeSpan.FromMilliseconds(1200));
+        await Assert.That(eventsBeforeTick).IsEmpty();
+        await Assert.That(fixture.Events).IsEquivalentTo(["open", "apply"], CollectionOrdering.Matching);
+        await Assert.That(reapply.IsRunning).IsFalse();
+        await Assert.That(fixture.Gamma.Applied[^1]).IsEqualTo(preview ? (4200d, 90d) : (3400d, 75d));
     }
 
-    [Fact]
-    public void ReapplyDisplays_QueuedBeforeExit_DoesNotRestartTimerAfterShutdown()
+    [Test]
+    public async Task ReapplyDisplays_QueuedBeforeExit_DoesNotRestartTimerAfterShutdown()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -317,15 +318,15 @@ public sealed class AppControllerTests
         fixture.Controller.OnPowerModeChanged(fixture, new PowerModeChangedEventArgs(PowerModes.Resume));
 
         // Assert
-        fixture.Runtime.Timers.Should().AllSatisfy(static timer => timer.IsRunning.Should().BeFalse());
-        fixture.Runtime.Timers[2].StartCount.Should().Be(0);
-        fixture.Runtime.Posted.Should().BeEmpty();
+        await Assert.That(fixture.Runtime.Timers).All(static timer => !timer.IsRunning);
+        await Assert.That(fixture.Runtime.Timers[2].StartCount).IsEqualTo(0);
+        await Assert.That(fixture.Runtime.Posted).IsEmpty();
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ReapplyDisplays_DisplayOpenFails_RetriesWithoutAnotherNotification(bool preview)
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ReapplyDisplays_DisplayOpenFails_RetriesWithoutAnotherNotification(bool preview)
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -349,15 +350,15 @@ public sealed class AppControllerTests
         fixture.Runtime.Timers[2].Fire();
 
         // Assert
-        eventsAfterFailure.Should().Equal("open");
-        timerRunningAfterFailure.Should().BeTrue();
-        fixture.Events.Should().Equal("open", "open", "open", "apply");
-        fixture.Runtime.Timers[2].IsRunning.Should().BeFalse();
-        fixture.Gamma.Applied[^1].Should().Be(preview ? (4200d, 90d) : (3400d, 75d));
+        await Assert.That(eventsAfterFailure).IsEquivalentTo(["open"]);
+        await Assert.That(timerRunningAfterFailure).IsTrue();
+        await Assert.That(fixture.Events).IsEquivalentTo(["open", "open", "open", "apply"], CollectionOrdering.Matching);
+        await Assert.That(fixture.Runtime.Timers[2].IsRunning).IsFalse();
+        await Assert.That(fixture.Gamma.Applied[^1]).IsEqualTo(preview ? (4200d, 90d) : (3400d, 75d));
     }
 
-    [Fact]
-    public void RepairGammaDrift_TintStates_OnlyRepairsActiveStableTint()
+    [Test]
+    public async Task RepairGammaDrift_TintStates_OnlyRepairsActiveStableTint()
     {
         // Arrange
         using var fixture = new ControllerFixture(1000);
@@ -379,11 +380,11 @@ public sealed class AppControllerTests
         drift.Fire();
 
         // Assert
-        fixture.Events.Count(static entry => entry == "repair").Should().Be(2);
+        await Assert.That(fixture.Events.Count(static entry => entry == "repair")).IsEqualTo(2);
     }
 
-    [Fact]
-    public void RepairGammaDrift_RecognizedFailure_IsRecoverableButUnrelatedFailurePropagates()
+    [Test]
+    public async Task RepairGammaDrift_RecognizedFailure_IsRecoverableButUnrelatedFailurePropagates()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -400,12 +401,12 @@ public sealed class AppControllerTests
         var repair = drift.Fire;
 
         // Assert
-        repair.Should().Throw<IOException>().WithMessage("unrelated");
-        fixture.Events.Count(static entry => entry == "repair").Should().Be(2);
+        await Assert.That(repair).Throws<IOException>().WithMessage("unrelated", StringComparison.OrdinalIgnoreCase);
+        await Assert.That(fixture.Events.Count(static entry => entry == "repair")).IsEqualTo(2);
     }
 
-    [Fact]
-    public void RepairGammaDrift_RepairRejected_ShowsErrorAndRetriesUntilApplySucceeds()
+    [Test]
+    public async Task RepairGammaDrift_RepairRejected_ShowsErrorAndRetriesUntilApplySucceeds()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -420,13 +421,13 @@ public sealed class AppControllerTests
         drift.Fire();
 
         // Assert
-        afterRejection.Should().Be("The display driver rejected the requested gamma ramp.");
-        fixture.Events.Should().Equal("repair", "apply");
-        fixture.Controller.GammaError.Should().BeNull();
+        await Assert.That(afterRejection).IsEqualTo("The display driver rejected the requested gamma ramp.");
+        await Assert.That(fixture.Events).IsEquivalentTo(["repair", "apply"], CollectionOrdering.Matching);
+        await Assert.That(fixture.Controller.GammaError).IsNull();
     }
 
-    [Fact]
-    public void RepairGammaDrift_PreviewRejected_RetriesPreviewValuesAndStopsMonitoring()
+    [Test]
+    public async Task RepairGammaDrift_PreviewRejected_RetriesPreviewValuesAndStopsMonitoring()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -439,14 +440,14 @@ public sealed class AppControllerTests
         drift.Fire();
 
         // Assert
-        afterRejection.Should().NotBeNull();
-        fixture.Gamma.Applied.Should().Equal((4000d, 80d), (4000d, 80d));
-        fixture.Controller.GammaError.Should().BeNull();
-        drift.IsRunning.Should().BeFalse();
+        await Assert.That(afterRejection).IsNotNull();
+        await Assert.That(fixture.Gamma.Applied).IsEquivalentTo([(4000d, 80d), (4000d, 80d)], CollectionOrdering.Matching);
+        await Assert.That(fixture.Controller.GammaError).IsNull();
+        await Assert.That(drift.IsRunning).IsFalse();
     }
 
-    [Fact]
-    public void RepairGammaDrift_RepairThrows_RetriesApplyAndClearsError()
+    [Test]
+    public async Task RepairGammaDrift_RepairThrows_RetriesApplyAndClearsError()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -462,13 +463,13 @@ public sealed class AppControllerTests
         drift.Fire();
 
         // Assert
-        afterFailure.Should().Be("display lost");
-        fixture.Events.Should().Equal("repair", "apply");
-        fixture.Controller.GammaError.Should().BeNull();
+        await Assert.That(afterFailure).IsEqualTo("display lost");
+        await Assert.That(fixture.Events).IsEquivalentTo(["repair", "apply"], CollectionOrdering.Matching);
+        await Assert.That(fixture.Controller.GammaError).IsNull();
     }
 
-    [Fact]
-    public void ApplyGamma_RecognizedDisplayException_StopsFadeWithoutAdvancingRememberedState()
+    [Test]
+    public async Task ApplyGamma_RecognizedDisplayException_StopsFadeWithoutAdvancingRememberedState()
     {
         // Arrange
         using var fixture = new ControllerFixture(1000);
@@ -485,12 +486,12 @@ public sealed class AppControllerTests
         fixture.Controller.Preview(6500, 100);
 
         // Assert
-        timerRunningAfterFailure.Should().BeFalse();
-        fixture.Gamma.Applied.Should().ContainSingle();
+        await Assert.That(timerRunningAfterFailure).IsFalse();
+        await Assert.That(fixture.Gamma.Applied).HasSingleItem();
     }
 
-    [Fact]
-    public void Preview_UnrelatedException_Propagates()
+    [Test]
+    public async Task Preview_UnrelatedException_Propagates()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -500,13 +501,13 @@ public sealed class AppControllerTests
         var preview = () => fixture.Controller.Preview(4200, 90);
 
         // Assert
-        preview.Should().Throw<IOException>().WithMessage("unrelated");
+        await Assert.That(preview).Throws<IOException>().WithMessage("unrelated", StringComparison.OrdinalIgnoreCase);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Exit_ResetFails_UsesFallbackBeforeShutdownAndDisposesOnce(bool throws)
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Exit_ResetFails_UsesFallbackBeforeShutdownAndDisposesOnce(bool throws)
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -526,12 +527,12 @@ public sealed class AppControllerTests
         fixture.Controller.CancelPreview();
 
         // Assert
-        fixture.Events.Should().Equal("reset", "reset-all", "shutdown", "dispose");
-        fixture.Runtime.Timers.Should().AllSatisfy(static timer => timer.IsRunning.Should().BeFalse());
+        await Assert.That(fixture.Events).IsEquivalentTo(["reset", "reset-all", "shutdown", "dispose"], CollectionOrdering.Matching);
+        await Assert.That(fixture.Runtime.Timers).All(static timer => !timer.IsRunning);
     }
 
-    [Fact]
-    public void Dispose_WithoutExit_ResetsBeforeReleasingGamma()
+    [Test]
+    public async Task Dispose_WithoutExit_ResetsBeforeReleasingGamma()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -541,13 +542,13 @@ public sealed class AppControllerTests
         fixture.Controller.Dispose();
 
         // Assert
-        fixture.Events.Should().Equal("reset", "dispose");
+        await Assert.That(fixture.Events).IsEquivalentTo(["reset", "dispose"], CollectionOrdering.Matching);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void OnSessionEnding_OnOrOffDispatcher_ResetsSynchronouslyWithoutShutdown(bool hasAccess)
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task OnSessionEnding_OnOrOffDispatcher_ResetsSynchronouslyWithoutShutdown(bool hasAccess)
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -559,11 +560,11 @@ public sealed class AppControllerTests
         fixture.Controller.Dispose();
 
         // Assert
-        fixture.Events.Should().Equal(expected);
+        await Assert.That(fixture.Events).IsEquivalentTo(expected, CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void OnSessionEnding_UnavailableDispatcher_FallsBackToIndependentReset()
+    [Test]
+    public async Task OnSessionEnding_UnavailableDispatcher_FallsBackToIndependentReset()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -574,11 +575,11 @@ public sealed class AppControllerTests
         fixture.Controller.OnSessionEnding(fixture, new SessionEndingEventArgs(SessionEndReasons.SystemShutdown));
 
         // Assert
-        fixture.Events.Should().Equal("invoke", "reset-all");
+        await Assert.That(fixture.Events).IsEquivalentTo(["invoke", "reset-all"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Exit_UnrelatedResetFailure_PropagatesWithoutShutdownOrFallback()
+    [Test]
+    public async Task Exit_UnrelatedResetFailure_PropagatesWithoutShutdownOrFallback()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -588,12 +589,12 @@ public sealed class AppControllerTests
         var exit = fixture.Controller.Exit;
 
         // Assert
-        exit.Should().Throw<IOException>().WithMessage("unrelated");
-        fixture.Events.Should().Equal("reset");
+        await Assert.That(exit).Throws<IOException>().WithMessage("unrelated", StringComparison.OrdinalIgnoreCase);
+        await Assert.That(fixture.Events).IsEquivalentTo(["reset"]);
     }
 
-    [Fact]
-    public void OnSessionEnding_StopsTimersAndIgnoresLaterBackgroundWork()
+    [Test]
+    public async Task OnSessionEnding_StopsTimersAndIgnoresLaterBackgroundWork()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -613,13 +614,13 @@ public sealed class AppControllerTests
         drift.Fire();
 
         // Assert
-        timersRunning.Should().AllSatisfy(static running => running.Should().BeFalse());
-        fixture.Events.Should().BeEmpty();
-        fixture.Gamma.Applied.Should().Equal((3400d, 75d));
+        await Assert.That(timersRunning).All(static running => !running);
+        await Assert.That(fixture.Events).IsEmpty();
+        await Assert.That(fixture.Gamma.Applied).IsEquivalentTo([(3400d, 75d)]);
     }
 
-    [Fact]
-    public void Exit_FallbackResetThrowsDisplayException_StillShutsDown()
+    [Test]
+    public async Task Exit_FallbackResetThrowsDisplayException_StillShutsDown()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -630,14 +631,14 @@ public sealed class AppControllerTests
         fixture.Controller.Exit();
 
         // Assert
-        fixture.Events.Should().Equal("reset", "reset-all", "shutdown");
-        fixture.Controller.NeutralRestoreFailed.Should().BeFalse();
+        await Assert.That(fixture.Events).IsEquivalentTo(["reset", "reset-all", "shutdown"], CollectionOrdering.Matching);
+        await Assert.That(fixture.Controller.NeutralRestoreFailed).IsFalse();
     }
 
-    [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void Exit_ResetFallback_ReportsWhetherTheWatchdogMustRetry(bool fallbackRestored, bool expectedFailed)
+    [Test]
+    [Arguments(true, false)]
+    [Arguments(false, true)]
+    public async Task Exit_ResetFallback_ReportsWhetherTheWatchdogMustRetry(bool fallbackRestored, bool expectedFailed)
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -648,11 +649,11 @@ public sealed class AppControllerTests
         fixture.Controller.Exit();
 
         // Assert
-        fixture.Controller.NeutralRestoreFailed.Should().Be(expectedFailed);
+        await Assert.That(fixture.Controller.NeutralRestoreFailed).IsEqualTo(expectedFailed);
     }
 
-    [Fact]
-    public void OnSessionEnding_UnavailableDispatcherAndResetAllThrows_DoesNotPropagate()
+    [Test]
+    public async Task OnSessionEnding_UnavailableDispatcherAndResetAllThrows_DoesNotPropagate()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -666,12 +667,12 @@ public sealed class AppControllerTests
             new SessionEndingEventArgs(SessionEndReasons.Logoff));
 
         // Assert
-        sessionEnding.Should().NotThrow();
-        fixture.Events.Should().Equal("invoke", "reset-all");
+        await Assert.That(sessionEnding).ThrowsNothing();
+        await Assert.That(fixture.Events).IsEquivalentTo(["invoke", "reset-all"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void OnTimeChanged_RefreshesTimeZoneBeforeReevaluatingSchedule()
+    [Test]
+    public async Task OnTimeChanged_RefreshesTimeZoneBeforeReevaluatingSchedule()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -686,13 +687,13 @@ public sealed class AppControllerTests
         fixture.Runtime.DrainPosted();
 
         // Assert
-        eventsBeforeDispatch.Should().BeEmpty();
-        fixture.Events.Should().Equal("refresh-tz", "apply");
-        fixture.Gamma.Applied[^1].Should().Be((3400d, 75d));
+        await Assert.That(eventsBeforeDispatch).IsEmpty();
+        await Assert.That(fixture.Events).IsEquivalentTo(["refresh-tz", "apply"], CollectionOrdering.Matching);
+        await Assert.That(fixture.Gamma.Applied[^1]).IsEqualTo((3400d, 75d));
     }
 
-    [Fact]
-    public void RepairGammaDrift_PreviousWriteRejected_RetriesTargetInsteadOfRepairing()
+    [Test]
+    public async Task RepairGammaDrift_PreviousWriteRejected_RetriesTargetInsteadOfRepairing()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -706,15 +707,15 @@ public sealed class AppControllerTests
         drift.Fire();
 
         // Assert
-        fixture.Events.Should().Equal("apply", "repair");
-        fixture.Gamma.Applied.Should().Equal((3400d, 75d), (3400d, 75d));
+        await Assert.That(fixture.Events).IsEquivalentTo(["apply", "repair"], CollectionOrdering.Matching);
+        await Assert.That(fixture.Gamma.Applied).IsEquivalentTo([(3400d, 75d), (3400d, 75d)], CollectionOrdering.Matching);
     }
 
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public void ReapplyDisplays_AllHandlesUnavailable_RetryRestoresActiveRamp(bool preview, bool on)
+    [Test]
+    [Arguments(false, false)]
+    [Arguments(false, true)]
+    [Arguments(true, true)]
+    public async Task ReapplyDisplays_AllHandlesUnavailable_RetryRestoresActiveRamp(bool preview, bool on)
     {
         // Arrange
         var events = new List<string>();
@@ -753,15 +754,15 @@ public sealed class AppControllerTests
         runtime.Timers[2].Fire();
 
         // Assert
-        retryPending.Should().BeTrue();
-        runtime.Timers[2].IsRunning.Should().BeFalse();
-        devices.OpenCount.Should().Be(6);
-        devices.CurrentRamps.Should().HaveCount(2);
-        devices.CurrentRamps.Values.Should().AllSatisfy(ramp => ramp.Should().Equal(expected));
+        await Assert.That(retryPending).IsTrue();
+        await Assert.That(runtime.Timers[2].IsRunning).IsFalse();
+        await Assert.That(devices.OpenCount).IsEqualTo(6);
+        await Assert.That(devices.CurrentRamps).Count().IsEqualTo(2);
+        await Assert.That(devices.CurrentRamps.Values).All(ramp => ramp.SequenceEqual(expected));
     }
 
-    [Fact]
-    public void Toggle_PartialEnableAndDisableFailures_RetriesUntilEveryDisplayIsNeutral()
+    [Test]
+    public async Task Toggle_PartialEnableAndDisableFailures_RetriesUntilEveryDisplayIsNeutral()
     {
         // Arrange
         var events = new List<string>();
@@ -806,18 +807,18 @@ public sealed class AppControllerTests
         controller.UpdateSchedule(false);
 
         // Assert
-        tintedRamp.Should().NotEqual(neutral);
-        rampAfterFailedDisable.Should().Equal(tintedRamp);
-        retryPending.Should().BeTrue();
-        retryPendingAfterSecondFailure.Should().BeTrue();
-        runtime.Timers[1].IsRunning.Should().BeFalse();
-        devices.CurrentRamps.Should().HaveCount(2);
-        devices.CurrentRamps.Values.Should().AllSatisfy(ramp => ramp.Should().Equal(neutral));
-        devices.Writes.Should().HaveCount(writesAfterRecovery);
+        await Assert.That(tintedRamp).IsNotEquivalentTo(neutral, CollectionOrdering.Matching);
+        await Assert.That(rampAfterFailedDisable).IsEquivalentTo(tintedRamp, CollectionOrdering.Matching);
+        await Assert.That(retryPending).IsTrue();
+        await Assert.That(retryPendingAfterSecondFailure).IsTrue();
+        await Assert.That(runtime.Timers[1].IsRunning).IsFalse();
+        await Assert.That(devices.CurrentRamps).Count().IsEqualTo(2);
+        await Assert.That(devices.CurrentRamps.Values).All(ramp => ramp.SequenceEqual(neutral));
+        await Assert.That(devices.Writes).Count().IsEqualTo(writesAfterRecovery);
     }
 
-    [Fact]
-    public void DriftMonitoring_RunsOnlyWhileTintIsOn()
+    [Test]
+    public async Task DriftMonitoring_RunsOnlyWhileTintIsOn()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -830,13 +831,13 @@ public sealed class AppControllerTests
         fixture.Controller.Toggle();
 
         // Assert
-        runningInitially.Should().BeFalse();
-        runningWhileOn.Should().BeTrue();
-        drift.IsRunning.Should().BeFalse();
+        await Assert.That(runningInitially).IsFalse();
+        await Assert.That(runningWhileOn).IsTrue();
+        await Assert.That(drift.IsRunning).IsFalse();
     }
 
-    [Fact]
-    public void GammaError_RejectedThenSuccessfulApply_IsSetThenCleared()
+    [Test]
+    public async Task GammaError_RejectedThenSuccessfulApply_IsSetThenCleared()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -850,13 +851,13 @@ public sealed class AppControllerTests
         fixture.Controller.Preview(4200, 80);
 
         // Assert
-        afterRejection.Should().Be("The display driver rejected the requested gamma ramp.");
-        fixture.Controller.GammaError.Should().BeNull();
-        changes.Should().Be(2);
+        await Assert.That(afterRejection).IsEqualTo("The display driver rejected the requested gamma ramp.");
+        await Assert.That(fixture.Controller.GammaError).IsNull();
+        await Assert.That(changes).IsEqualTo(2);
     }
 
-    [Fact]
-    public void GammaError_SameRejectionAfterRecovery_IsShownAgain()
+    [Test]
+    public async Task GammaError_SameRejectionAfterRecovery_IsShownAgain()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -870,11 +871,11 @@ public sealed class AppControllerTests
         fixture.Controller.Preview(4400, 80);
 
         // Assert
-        fixture.Controller.GammaError.Should().Be("The display driver rejected the requested gamma ramp.");
+        await Assert.That(fixture.Controller.GammaError).IsEqualTo("The display driver rejected the requested gamma ramp.");
     }
 
-    [Fact]
-    public void GammaError_ApplyThrowsDisplayException_ExposesTheMessage()
+    [Test]
+    public async Task GammaError_ApplyThrowsDisplayException_ExposesTheMessage()
     {
         // Arrange
         using var fixture = new ControllerFixture();
@@ -884,11 +885,11 @@ public sealed class AppControllerTests
         fixture.Controller.Preview(4000, 80);
 
         // Assert
-        fixture.Controller.GammaError.Should().Be("Display unavailable");
+        await Assert.That(fixture.Controller.GammaError).IsEqualTo("Display unavailable");
     }
 
-    [Fact]
-    public void ApplyGamma_RejectedDuringFade_StopsFade()
+    [Test]
+    public async Task ApplyGamma_RejectedDuringFade_StopsFade()
     {
         // Arrange
         using var fixture = new ControllerFixture(1000);
@@ -901,12 +902,12 @@ public sealed class AppControllerTests
         fade.Fire();
 
         // Assert
-        fade.IsRunning.Should().BeFalse();
-        fixture.Gamma.Applied.Should().ContainSingle();
+        await Assert.That(fade.IsRunning).IsFalse();
+        await Assert.That(fixture.Gamma.Applied).HasSingleItem();
     }
 
-    [Fact]
-    public void RepairGammaDrift_FadeOffRejected_RetriesNeutralThenStopsMonitoring()
+    [Test]
+    public async Task RepairGammaDrift_FadeOffRejected_RetriesNeutralThenStopsMonitoring()
     {
         // Arrange
         using var fixture = new ControllerFixture(1000);
@@ -925,11 +926,11 @@ public sealed class AppControllerTests
         drift.Fire();
 
         // Assert
-        runningDuringFade.Should().BeFalse();
-        runningAfterRejection.Should().BeTrue();
-        fixture.Events.Should().Equal("apply");
-        fixture.Gamma.Applied[^1].Should().Be((6500d, 100d));
-        drift.IsRunning.Should().BeFalse();
+        await Assert.That(runningDuringFade).IsFalse();
+        await Assert.That(runningAfterRejection).IsTrue();
+        await Assert.That(fixture.Events).IsEquivalentTo(["apply"]);
+        await Assert.That(fixture.Gamma.Applied[^1]).IsEqualTo((6500d, 100d));
+        await Assert.That(drift.IsRunning).IsFalse();
     }
 
     internal sealed class ControllerFixture : IDisposable

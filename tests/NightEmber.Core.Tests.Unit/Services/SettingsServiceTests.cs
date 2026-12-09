@@ -4,7 +4,7 @@ using ProductionSettingsService = NightEmber.Core.Services.SettingsService;
 
 namespace NightEmber.Core.Tests.Unit.Services;
 
-public sealed class SettingsServiceTests : IDisposable
+internal sealed class SettingsServiceTests : IDisposable
 {
     private readonly string _configPath;
     private readonly string _directory;
@@ -18,23 +18,23 @@ public sealed class SettingsServiceTests : IDisposable
         _service = new ProductionSettingsService(_configPath);
     }
 
-    [Fact]
-    public void Load_MissingFile_ReturnsDefaultsAsFirstRun()
+    [Test]
+    public async Task Load_MissingFile_ReturnsDefaultsAsFirstRun()
     {
         // Act
         var result = _service.Load();
 
         // Assert
-        result.Settings.Should().BeEquivalentTo(AppSettings.Default);
-        result.IsFirstRun.Should().BeTrue();
-        result.Warning.Should().BeNull();
+        await Assert.That(result.Settings).IsEquivalentTo(AppSettings.Default);
+        await Assert.That(result.IsFirstRun).IsTrue();
+        await Assert.That(result.Warning).IsNull();
     }
 
-    [Fact]
-    public void Load_ValidFile_ReturnsEveryPersistedValue()
+    [Test]
+    public async Task Load_ValidFile_ReturnsEveryPersistedValue()
     {
         // Arrange
-        File.WriteAllText(
+        await File.WriteAllTextAsync(
             _configPath,
             """
             {
@@ -51,10 +51,7 @@ public sealed class SettingsServiceTests : IDisposable
         var result = _service.Load();
 
         // Assert
-        result
-        .Settings
-        .Should()
-        .BeEquivalentTo(
+        await Assert.That(result.Settings).IsEquivalentTo(
             new AppSettings
             {
                 Temperature = 2400,
@@ -64,15 +61,15 @@ public sealed class SettingsServiceTests : IDisposable
                 CustomOff = "05:45",
                 FadeMs = 950,
             });
-        result.IsFirstRun.Should().BeFalse();
-        result.Warning.Should().BeNull();
+        await Assert.That(result.IsFirstRun).IsFalse();
+        await Assert.That(result.Warning).IsNull();
     }
 
-    [Fact]
-    public void Load_OutOfRangeValues_ReturnsNormalizedSettings()
+    [Test]
+    public async Task Load_OutOfRangeValues_ReturnsNormalizedSettings()
     {
         // Arrange
-        File.WriteAllText(
+        await File.WriteAllTextAsync(
             _configPath,
             """
             {
@@ -89,79 +86,77 @@ public sealed class SettingsServiceTests : IDisposable
         var result = _service.Load();
 
         // Assert
-        result.Settings.Should().BeEquivalentTo(AppSettings.Default);
-        result.IsFirstRun.Should().BeFalse();
-        result.Warning.Should().BeNull();
+        await Assert.That(result.Settings).IsEquivalentTo(AppSettings.Default);
+        await Assert.That(result.IsFirstRun).IsFalse();
+        await Assert.That(result.Warning).IsNull();
     }
 
-    [Fact]
-    public void Load_PartialFile_KeepsDefaultsForMissingValues()
+    [Test]
+    public async Task Load_PartialFile_KeepsDefaultsForMissingValues()
     {
         // Arrange
-        File.WriteAllText(_configPath, """{ "Temperature": 2500 }""");
+        await File.WriteAllTextAsync(_configPath, """{ "Temperature": 2500 }""");
 
         // Act
         var result = _service.Load();
 
         // Assert
-        result.Settings.Temperature.Should().Be(2500);
-        result.Settings.Should().BeEquivalentTo(
-            AppSettings.Default,
-            static options => options.Excluding(static settings => settings.Temperature));
-        result.Warning.Should().BeNull();
+        await Assert.That(result.Settings.Temperature).IsEqualTo(2500);
+        await Assert.That(result.Settings).IsEquivalentTo(AppSettings.Default).IgnoringMember("Temperature");
+        await Assert.That(result.Warning).IsNull();
     }
 
-    [Fact]
-    public void Load_JsonNull_ReturnsDefaultsAndEmptyFileWarning()
+    [Test]
+    public async Task Load_JsonNull_ReturnsDefaultsAndEmptyFileWarning()
     {
         // Arrange
-        File.WriteAllText(_configPath, "null");
+        await File.WriteAllTextAsync(_configPath, "null");
 
         // Act
         var result = _service.Load();
 
         // Assert
-        result.Settings.Should().BeEquivalentTo(AppSettings.Default);
-        result.IsFirstRun.Should().BeFalse();
-        result.Warning.Should().StartWith("The settings file was empty.");
+        await Assert.That(result.Settings).IsEquivalentTo(AppSettings.Default);
+        await Assert.That(result.IsFirstRun).IsFalse();
+        await Assert.That(result.Warning).StartsWith("The settings file was empty.");
     }
 
-    [Theory]
-    [InlineData("{")]
-    [InlineData("""{"Mode":"Unknown"}""")]
-    [InlineData("[]")]
-    public void Load_InvalidJson_ReturnsDefaultsAndInvalidFileWarning(string json)
+    [Test]
+    [Arguments("{")]
+    [Arguments("""{"Mode":"Unknown"}""")]
+    [Arguments("[]")]
+    public async Task Load_InvalidJson_ReturnsDefaultsAndInvalidFileWarning(string json)
     {
         // Arrange
-        File.WriteAllText(_configPath, json);
+        await File.WriteAllTextAsync(_configPath, json);
 
         // Act
         var result = _service.Load();
 
         // Assert
-        result.Settings.Should().BeEquivalentTo(AppSettings.Default);
-        result.IsFirstRun.Should().BeFalse();
-        result.Warning.Should().StartWith("The settings file is invalid.");
+        await Assert.That(result.Settings).IsEquivalentTo(AppSettings.Default);
+        await Assert.That(result.IsFirstRun).IsFalse();
+        await Assert.That(result.Warning).StartsWith("The settings file is invalid.");
     }
 
-    [Fact]
-    public void Load_LockedFile_ReturnsDefaultsAndReadWarning()
+    [Test]
+    public async Task Load_LockedFile_ReturnsDefaultsAndReadWarning()
     {
         // Arrange
-        File.WriteAllText(_configPath, "{}");
+        await File.WriteAllTextAsync(_configPath, "{}");
         using var lockStream = new FileStream(_configPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
         // Act
         var result = _service.Load();
 
         // Assert
-        result.Settings.Should().BeEquivalentTo(AppSettings.Default);
-        result.IsFirstRun.Should().BeFalse();
-        result.Warning.Should().StartWith("The settings file could not be read.");
+        await Assert.That(result.Settings).IsEquivalentTo(AppSettings.Default);
+        await Assert.That(result.IsFirstRun).IsFalse();
+        await Assert.That(result.Warning).StartsWith("The settings file could not be read.");
     }
 
-    [Fact]
-    public void Save_ValidSettings_WritesIndentedPortableJsonAndRoundTrips()
+    [Test]
+    public async Task Save_ValidSettings_WritesIndentedPortableJsonAndRoundTrips()
     {
         // Arrange
         var settings = new AppSettings
@@ -176,21 +171,21 @@ public sealed class SettingsServiceTests : IDisposable
 
         // Act
         _service.Save(settings);
-        var json = File.ReadAllText(_configPath);
+        var json = await File.ReadAllTextAsync(_configPath);
         using var document = JsonDocument.Parse(json);
         var mode = document.RootElement.GetProperty("Mode").GetString();
         var loadedSettings = _service.Load().Settings;
         var temporaryFileExists = File.Exists(TemporaryPath());
 
         // Assert
-        mode.Should().Be("Manual");
-        json.Should().Contain("\n  \"Temperature\"");
-        loadedSettings.Should().BeEquivalentTo(settings);
-        temporaryFileExists.Should().BeFalse();
+        await Assert.That(mode).IsEqualTo("Manual");
+        await Assert.That(json).Contains("\n  \"Temperature\"");
+        await Assert.That(loadedSettings).IsEquivalentTo(settings);
+        await Assert.That(temporaryFileExists).IsFalse();
     }
 
-    [Fact]
-    public void Save_InvalidSettings_PersistsNormalizedDefaults()
+    [Test]
+    public async Task Save_InvalidSettings_PersistsNormalizedDefaults()
     {
         // Arrange
         var settings = new AppSettings
@@ -208,14 +203,14 @@ public sealed class SettingsServiceTests : IDisposable
         var loadedSettings = _service.Load().Settings;
 
         // Assert
-        loadedSettings.Should().BeEquivalentTo(AppSettings.Default);
+        await Assert.That(loadedSettings).IsEquivalentTo(AppSettings.Default);
     }
 
-    [Fact]
-    public void Save_ExistingFile_ReplacesItsContents()
+    [Test]
+    public async Task Save_ExistingFile_ReplacesItsContents()
     {
         // Arrange
-        File.WriteAllText(_configPath, "old content");
+        await File.WriteAllTextAsync(_configPath, "old content");
         var settings = new AppSettings { Temperature = 4200 };
 
         // Act
@@ -223,22 +218,31 @@ public sealed class SettingsServiceTests : IDisposable
         var loadedSettings = _service.Load().Settings;
 
         // Assert
-        loadedSettings.Should().BeEquivalentTo(settings);
+        await Assert.That(loadedSettings).IsEquivalentTo(settings);
     }
 
-    [Fact]
-    public void Save_MoveFails_RemovesTemporaryFile()
+    [Test]
+    public async Task Save_MoveFails_RemovesTemporaryFile()
     {
         // Arrange
         Directory.CreateDirectory(_configPath);
 
         // Act
-        var exception = Record.Exception(() => _service.Save(AppSettings.Default));
+        Exception? exception = null;
+        try
+        {
+            _service.Save(AppSettings.Default);
+        }
+        catch (Exception e)
+        {
+            exception = e;
+        }
+
         var temporaryFileExists = File.Exists(TemporaryPath());
 
         // Assert
-        exception.Should().NotBeNull();
-        temporaryFileExists.Should().BeFalse();
+        await Assert.That(exception).IsNotNull();
+        await Assert.That(temporaryFileExists).IsFalse();
     }
 
     public void Dispose()

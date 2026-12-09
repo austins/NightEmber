@@ -3,10 +3,10 @@ using System.Runtime.InteropServices;
 
 namespace NightEmber.Core.Tests.Unit.Interop;
 
-public sealed class NativeMethodsTests
+internal sealed class NativeMethodsTests
 {
-    [Fact]
-    public void MonitorInfo_NativeLayout_MatchesMonitorInfoExW()
+    [Test]
+    public async Task MonitorInfo_NativeLayout_MatchesMonitorInfoExW()
     {
         // Act
         var size = Marshal.SizeOf<NativeMethods.MonitorInfo>();
@@ -16,15 +16,15 @@ public sealed class NativeMethodsTests
         var nameOffset = Marshal.OffsetOf<NativeMethods.MonitorInfo>(nameof(NativeMethods.MonitorInfo.DeviceName));
 
         // Assert
-        size.Should().Be(104);
-        monitorOffset.Should().Be(4);
-        workOffset.Should().Be(20);
-        flagsOffset.Should().Be(36);
-        nameOffset.Should().Be(40);
+        await Assert.That(size).IsEqualTo(104);
+        await Assert.That(monitorOffset).IsEqualTo(4);
+        await Assert.That(workOffset).IsEqualTo(20);
+        await Assert.That(flagsOffset).IsEqualTo(36);
+        await Assert.That(nameOffset).IsEqualTo(40);
     }
 
-    [Fact]
-    public void NativeRectangle_NativeLayout_MatchesRect()
+    [Test]
+    public async Task NativeRectangle_NativeLayout_MatchesRect()
     {
         // Act
         var size = Marshal.SizeOf<NativeMethods.NativeRectangle>();
@@ -35,10 +35,10 @@ public sealed class NativeMethodsTests
             Marshal.OffsetOf<NativeMethods.NativeRectangle>(nameof(NativeMethods.NativeRectangle.Bottom));
 
         // Assert
-        size.Should().Be(16);
-        leftOffset.Should().Be(nint.Zero);
-        topOffset.Should().Be(4);
-        rightOffset.Should().Be(8);
-        bottomOffset.Should().Be(12);
+        await Assert.That(size).IsEqualTo(16);
+        await Assert.That(leftOffset).IsEqualTo(nint.Zero);
+        await Assert.That(topOffset).IsEqualTo(4);
+        await Assert.That(rightOffset).IsEqualTo(8);
+        await Assert.That(bottomOffset).IsEqualTo(12);
     }
 }

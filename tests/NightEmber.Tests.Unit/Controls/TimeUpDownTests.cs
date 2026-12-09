@@ -9,17 +9,17 @@ using static NightEmber.Tests.Unit.Controls.SpinnerTestHelper;
 
 namespace NightEmber.Tests.Unit.Controls;
 
-public sealed class TimeUpDownTests
+internal sealed class TimeUpDownTests
 {
-    [Theory]
-    [InlineData(-1, 1439)]
-    [InlineData(0, 0)]
-    [InlineData(1440, 0)]
-    [InlineData(1505, 65)]
-    [InlineData(-1441, 1439)]
+    [Test]
+    [Arguments(-1, 1439)]
+    [Arguments(0, 0)]
+    [Arguments(1440, 0)]
+    [Arguments(1505, 65)]
+    [Arguments(-1441, 1439)]
     public async Task TimeValue_OutsideDay_WrapsIntoTimeOfDay(int minutes, int expectedMinutes)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new TimeUpDown();
@@ -28,18 +28,18 @@ public sealed class TimeUpDownTests
             control.TimeValue = TimeSpan.FromMinutes(minutes);
 
             // Assert
-            control.TimeValue.Should().Be(TimeSpan.FromMinutes(expectedMinutes));
+            await Assert.That(control.TimeValue).IsEqualTo(TimeSpan.FromMinutes(expectedMinutes));
         });
     }
 
-    [Theory]
-    [InlineData(-1, 1)]
-    [InlineData(0, 1)]
-    [InlineData(5, 5)]
-    [InlineData(60, 59)]
+    [Test]
+    [Arguments(-1, 1)]
+    [Arguments(0, 1)]
+    [Arguments(5, 5)]
+    [Arguments(60, 59)]
     public async Task MinuteIncrement_OutOfRange_IsClamped(int increment, int expected)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new TimeUpDown();
@@ -48,18 +48,18 @@ public sealed class TimeUpDownTests
             control.MinuteIncrement = increment;
 
             // Assert
-            control.MinuteIncrement.Should().Be(expected);
+            await Assert.That(control.MinuteIncrement).IsEqualTo(expected);
         });
     }
 
-    [Theory]
-    [InlineData("en-US", "h:mm tt", "9:45 PM", 21, 45)]
-    [InlineData("en-GB", "HH:mm", "21:45", 21, 45)]
-    [InlineData("de-DE", "HH:mm", "07:05", 7, 5)]
-    [InlineData("en-US", "h:mm tt", "12:00 AM", 0, 0)]
-    [InlineData("en-US", "h:mm tt", "12:00 PM", 12, 0)]
-    [InlineData("en-US", "h:mm t", "7:05 P", 19, 5)]
-    [InlineData("en-US", "tt h:mm", "PM 7:05", 19, 5)]
+    [Test]
+    [Arguments("en-US", "h:mm tt", "9:45 PM", 21, 45)]
+    [Arguments("en-GB", "HH:mm", "21:45", 21, 45)]
+    [Arguments("de-DE", "HH:mm", "07:05", 7, 5)]
+    [Arguments("en-US", "h:mm tt", "12:00 AM", 0, 0)]
+    [Arguments("en-US", "h:mm tt", "12:00 PM", 12, 0)]
+    [Arguments("en-US", "h:mm t", "7:05 P", 19, 5)]
+    [Arguments("en-US", "tt h:mm", "PM 7:05", 19, 5)]
     public async Task CommitEdit_CultureSpecificTime_UsesCurrentCulture(
         string cultureName,
         string pattern,
@@ -67,7 +67,7 @@ public sealed class TimeUpDownTests
         int hour,
         int minute)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             SetCulture(cultureName, pattern);
@@ -78,23 +78,23 @@ public sealed class TimeUpDownTests
             var committed = control.CommitEdit();
 
             // Assert
-            committed.Should().BeTrue();
-            control.TimeValue.Should().Be(new TimeSpan(hour, minute, 0));
-            Input(control).Text.Should().Be(text);
+            await Assert.That(committed).IsTrue();
+            await Assert.That(control.TimeValue).IsEqualTo(new TimeSpan(hour, minute, 0));
+            await Assert.That(Input(control).Text).IsEqualTo(text);
         });
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("not a time")]
-    [InlineData("25:99")]
-    [InlineData("1212:00 PM")]
-    [InlineData("01/01/2026")]
-    [InlineData("01/01/0001")]
-    [InlineData("01/01/0001 09:00")]
+    [Test]
+    [Arguments("")]
+    [Arguments("not a time")]
+    [Arguments("25:99")]
+    [Arguments("1212:00 PM")]
+    [Arguments("01/01/2026")]
+    [Arguments("01/01/0001")]
+    [Arguments("01/01/0001 09:00")]
     public async Task CommitEdit_InvalidText_PreservesEditAndPreviousValue(string text)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             SetCulture("en-GB", "HH:mm");
@@ -105,20 +105,20 @@ public sealed class TimeUpDownTests
             var committed = control.CommitEdit();
 
             // Assert
-            committed.Should().BeFalse();
-            control.TimeValue.Should().Be(new TimeSpan(7, 5, 0));
-            Input(control).Text.Should().Be(text);
-            HasError(control).Should().BeTrue();
-            control.ErrorMessage.Should().Contain("21:00");
+            await Assert.That(committed).IsFalse();
+            await Assert.That(control.TimeValue).IsEqualTo(new TimeSpan(7, 5, 0));
+            await Assert.That(Input(control).Text).IsEqualTo(text);
+            await Assert.That(await HasErrorAsync(control)).IsTrue();
+            await Assert.That(control.ErrorMessage).Contains("21:00");
         });
     }
 
-    [Theory]
-    [InlineData(Key.Up, 23, 0)]
-    [InlineData(Key.Down, 0, 23)]
+    [Test]
+    [Arguments(Key.Up, 23, 0)]
+    [Arguments(Key.Down, 0, 23)]
     public async Task HourAdjustment_DayBoundary_WrapsAtMidnight(Key key, int initialHour, int expectedHour)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             SetCulture("en-GB", "HH:mm");
@@ -130,16 +130,16 @@ public sealed class TimeUpDownTests
             var handled = AvaloniaTestHelper.PressKey(window, key);
 
             // Assert
-            handled.Should().BeTrue();
-            control.TimeValue.Should().Be(new TimeSpan(expectedHour, 15, 0));
-            Input(control).SelectedText.Should().Be(expectedHour.ToString("D2", CultureInfo.InvariantCulture));
+            await Assert.That(handled).IsTrue();
+            await Assert.That(control.TimeValue).IsEqualTo(new TimeSpan(expectedHour, 15, 0));
+            await Assert.That(Input(control).SelectedText).IsEqualTo(expectedHour.ToString("D2", CultureInfo.InvariantCulture));
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(Key.Up, 23, 58, 0, 3)]
-    [InlineData(Key.Down, 0, 2, 23, 57)]
+    [Test]
+    [Arguments(Key.Up, 23, 58, 0, 3)]
+    [Arguments(Key.Down, 0, 2, 23, 57)]
     public async Task MinuteAdjustment_DayBoundary_UsesIncrementAndWraps(
         Key key,
         int hour,
@@ -147,7 +147,7 @@ public sealed class TimeUpDownTests
         int expectedHour,
         int expectedMinute)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             SetCulture("en-GB", "HH:mm");
@@ -164,22 +164,22 @@ public sealed class TimeUpDownTests
             AvaloniaTestHelper.PressKey(window, key);
 
             // Assert
-            control.TimeValue.Should().Be(new TimeSpan(expectedHour, expectedMinute, 0));
-            Input(control).SelectedText.Should().Be(expectedMinute.ToString("D2", CultureInfo.InvariantCulture));
+            await Assert.That(control.TimeValue).IsEqualTo(new TimeSpan(expectedHour, expectedMinute, 0));
+            await Assert.That(Input(control).SelectedText).IsEqualTo(expectedMinute.ToString("D2", CultureInfo.InvariantCulture));
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData("h:mm tt", 7, "PM")]
-    [InlineData("tt h:mm", 0, "PM")]
-    [InlineData("h:mm t", 5, "P")]
+    [Test]
+    [Arguments("h:mm tt", 7, "PM")]
+    [Arguments("tt h:mm", 0, "PM")]
+    [Arguments("h:mm t", 5, "P")]
     public async Task PeriodAdjustment_CustomPatterns_SupportsPrefixSuffixAndAbbreviation(
         string pattern,
         int caretIndex,
         string expectedSelection)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             SetCulture("en-US", pattern);
@@ -194,16 +194,16 @@ public sealed class TimeUpDownTests
             AvaloniaTestHelper.PressKey(window, Key.Up);
 
             // Assert
-            control.TimeValue.Should().Be(new TimeSpan(19, 5, 0));
-            input.SelectedText.Should().Be(expectedSelection);
+            await Assert.That(control.TimeValue).IsEqualTo(new TimeSpan(19, 5, 0));
+            await Assert.That(input.SelectedText).IsEqualTo(expectedSelection);
             window.Close();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task SegmentNavigation_FormattedTime_SelectsAndWrapsSegments()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             SetCulture("en-US", "h:mm tt");
@@ -223,21 +223,21 @@ public sealed class TimeUpDownTests
             AvaloniaTestHelper.PressKey(window, Key.Left);
 
             // Assert
-            initial.Should().Be("7");
-            minute.Should().Be("05");
-            period.Should().Be("AM");
-            wrappedHour.Should().Be("7");
-            input.SelectedText.Should().Be("AM");
+            await Assert.That(initial).IsEqualTo("7");
+            await Assert.That(minute).IsEqualTo("05");
+            await Assert.That(period).IsEqualTo("AM");
+            await Assert.That(wrappedHour).IsEqualTo("7");
+            await Assert.That(input.SelectedText).IsEqualTo("AM");
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(true, 8)]
-    [InlineData(false, 6)]
+    [Test]
+    [Arguments(true, 8)]
+    [Arguments(false, 6)]
     public async Task SpinnerButtons_HourSelected_AdjustsHour(bool increase, int expectedHour)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             SetCulture("en-GB", "HH:mm");
@@ -248,17 +248,17 @@ public sealed class TimeUpDownTests
             ArrowButton(control, increase).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             // Assert
-            control.TimeValue.Should().Be(new TimeSpan(expectedHour, 5, 0));
+            await Assert.That(control.TimeValue).IsEqualTo(new TimeSpan(expectedHour, 5, 0));
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(Key.Enter, 21)]
-    [InlineData(Key.Escape, 7)]
+    [Test]
+    [Arguments(Key.Enter, 21)]
+    [Arguments(Key.Escape, 7)]
     public async Task EditKeys_PendingText_CommitsOrCancels(Key key, int expectedHour)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             SetCulture("en-GB", "HH:mm");
@@ -271,17 +271,17 @@ public sealed class TimeUpDownTests
             var handled = AvaloniaTestHelper.PressKey(window, key);
 
             // Assert
-            handled.Should().BeTrue();
-            control.TimeValue.Should().Be(new TimeSpan(expectedHour, 5, 0));
-            Input(control).Text.Should().Be($"{expectedHour:D2}:05");
+            await Assert.That(handled).IsTrue();
+            await Assert.That(control.TimeValue).IsEqualTo(new TimeSpan(expectedHour, 5, 0));
+            await Assert.That(Input(control).Text).IsEqualTo($"{expectedHour:D2}:05");
             window.Close();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task TypingMode_TypedText_KeepsCaretNavigationUntilCommitted()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             SetCulture("en-GB", "HH:mm");
@@ -301,19 +301,19 @@ public sealed class TimeUpDownTests
             AvaloniaTestHelper.PressKey(window, Key.Right);
 
             // Assert
-            caretAfterLeft.Should().Be(4);
-            textAfterLeft.Should().Be("21:30");
-            control.TimeValue.Should().Be(new TimeSpan(21, 30, 0));
-            selectionAfterCommit.Should().Be("21");
-            input.SelectedText.Should().Be("30");
+            await Assert.That(caretAfterLeft).IsEqualTo(4);
+            await Assert.That(textAfterLeft).IsEqualTo("21:30");
+            await Assert.That(control.TimeValue).IsEqualTo(new TimeSpan(21, 30, 0));
+            await Assert.That(selectionAfterCommit).IsEqualTo("21");
+            await Assert.That(input.SelectedText).IsEqualTo("30");
             window.Close();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task CommitEdit_TwoWayBoundValue_PreservesBindingAndUpdatesSource()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             SetCulture("en-GB", "HH:mm");
@@ -334,17 +334,17 @@ public sealed class TimeUpDownTests
             source.TimeValue = new TimeSpan(6, 0, 0);
 
             // Assert
-            committed.Should().BeTrue();
-            sourceAfterCommit.Should().Be(new TimeSpan(21, 45, 0));
-            control.TimeValue.Should().Be(new TimeSpan(6, 0, 0));
-            Input(control).Text.Should().Be("06:00");
+            await Assert.That(committed).IsTrue();
+            await Assert.That(sourceAfterCommit).IsEqualTo(new TimeSpan(21, 45, 0));
+            await Assert.That(control.TimeValue).IsEqualTo(new TimeSpan(6, 0, 0));
+            await Assert.That(Input(control).Text).IsEqualTo("06:00");
         });
     }
 
-    [Fact]
+    [Test]
     public async Task LostFocus_PendingEdit_CommitsValue()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             SetCulture("en-GB", "HH:mm");
@@ -357,15 +357,15 @@ public sealed class TimeUpDownTests
             other.Focus();
 
             // Assert
-            control.TimeValue.Should().Be(new TimeSpan(21, 45, 0));
+            await Assert.That(control.TimeValue).IsEqualTo(new TimeSpan(21, 45, 0));
             window.Close();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task MouseWheel_WithoutKeyboardFocus_DoesNotChangeValueOrConsumeScroll()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new TimeUpDown { TimeValue = new TimeSpan(7, 5, 0) };
@@ -376,8 +376,8 @@ public sealed class TimeUpDownTests
             var handled = WheelOver(window, control);
 
             // Assert
-            control.TimeValue.Should().Be(new TimeSpan(7, 5, 0));
-            handled.Should().BeFalse();
+            await Assert.That(control.TimeValue).IsEqualTo(new TimeSpan(7, 5, 0));
+            await Assert.That(handled).IsFalse();
             window.Close();
         });
     }

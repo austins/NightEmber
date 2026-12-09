@@ -5,19 +5,20 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using NightEmber.Controls;
 using System.Globalization;
+using TUnit.Assertions.Enums;
 using static NightEmber.Tests.Unit.Controls.SpinnerTestHelper;
 using NumericUpDown = NightEmber.Controls.NumericUpDown;
 
 namespace NightEmber.Tests.Unit.Controls;
 
-public sealed class SpinnerAccessibilityTests
+internal sealed class SpinnerAccessibilityTests
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task Input_ArrowButtons_ExposeIncreaseAndDecreaseNames(bool timeInput)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             UserControl control = timeInput ? new TimeUpDown() : new NumericUpDown();
@@ -28,17 +29,17 @@ public sealed class SpinnerAccessibilityTests
                 select ControlAutomationPeer.CreatePeerForElement(ArrowButton(control, increase)).GetName()).ToArray();
 
             // Assert
-            names.Should().Equal("Increase", "Decrease");
+            await Assert.That(names).IsEquivalentTo(["Increase", "Decrease"], CollectionOrdering.Matching);
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task Input_AccessibilityProperties_ExposeLabelHelpShortcutAndValue(bool timeInput)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             UserControl control = timeInput ? new TimeUpDown() : new NumericUpDown();
@@ -61,22 +62,22 @@ public sealed class SpinnerAccessibilityTests
             var value = peer.GetProvider<IValueProvider>()!;
 
             // Assert
-            AutomationProperties.GetLabeledBy(input).Should().BeSameAs(label);
-            peer.GetName().Should().Be("Test input");
-            peer.GetHelpText().Should().Be("Use Up and Down to adjust.");
-            peer.GetAcceleratorKey().Should().Be("Alt+I");
-            value.Value.Should().Be(input.Text);
-            value.IsReadOnly.Should().BeFalse();
+            await Assert.That(AutomationProperties.GetLabeledBy(input)).IsSameReferenceAs(label);
+            await Assert.That(peer.GetName()).IsEqualTo("Test input");
+            await Assert.That(peer.GetHelpText()).IsEqualTo("Use Up and Down to adjust.");
+            await Assert.That(peer.GetAcceleratorKey()).IsEqualTo("Alt+I");
+            await Assert.That(value.Value).IsEqualTo(input.Text);
+            await Assert.That(value.IsReadOnly).IsFalse();
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task Input_TabNavigation_ExposesOnlyTheEditableTextBox(bool timeInput)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             UserControl control = timeInput ? new TimeUpDown() : new NumericUpDown();
@@ -91,25 +92,25 @@ public sealed class SpinnerAccessibilityTests
             var afterShiftTab = window.FocusManager.GetFocusedElement();
 
             // Assert
-            control.IsTabStop.Should().BeFalse();
-            Input(control).IsTabStop.Should().BeTrue();
-            arrows.Should().AllSatisfy(static arrow => arrow.IsTabStop.Should().BeFalse());
-            afterTab.Should().BeSameAs(other);
-            afterShiftTab.Should().BeSameAs(Input(control));
+            await Assert.That(control.IsTabStop).IsFalse();
+            await Assert.That(Input(control).IsTabStop).IsTrue();
+            await Assert.That(arrows).All(static arrow => !arrow.IsTabStop);
+            await Assert.That(afterTab).IsSameReferenceAs(other);
+            await Assert.That(afterShiftTab).IsSameReferenceAs(Input(control));
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData("h:mm tt", "Hour selected", "Minute selected", "AM/PM selected")]
-    [InlineData("HH:mm", "Hour selected", "Minute selected", "Hour selected")]
+    [Test]
+    [Arguments("h:mm tt", "Hour selected", "Minute selected", "AM/PM selected")]
+    [Arguments("HH:mm", "Hour selected", "Minute selected", "Hour selected")]
     public async Task SelectedSegment_KeyboardNavigation_UpdatesAutomationStatus(
         string pattern,
         string initial,
         string next,
         string last)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var culture = (CultureInfo)CultureInfo.GetCultureInfo("en-US").Clone();
@@ -129,7 +130,8 @@ public sealed class SpinnerAccessibilityTests
             statuses.Add(peer.GetItemStatus());
 
             // Assert
-            statuses.Should().Equal(initial, next, last);
+            string?[] expected = [initial, next, last];
+            await Assert.That(statuses).IsEquivalentTo(expected, CollectionOrdering.Matching);
             window.Close();
         });
     }

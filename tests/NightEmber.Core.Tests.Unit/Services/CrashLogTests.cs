@@ -2,7 +2,7 @@ using NightEmber.Core.Services;
 
 namespace NightEmber.Core.Tests.Unit.Services;
 
-public sealed class CrashLogTests : IDisposable
+internal sealed class CrashLogTests : IDisposable
 {
     private static readonly DateTimeOffset Timestamp = new(2026, 9, 4, 22, 0, 0, TimeSpan.Zero);
 
@@ -15,38 +15,39 @@ public sealed class CrashLogTests : IDisposable
         Directory.Delete(_directory, true);
     }
 
-    [Fact]
-    public void Write_RepeatedExceptions_AppendsTimestampedEntries()
+    [Test]
+    public async Task Write_RepeatedExceptions_AppendsTimestampedEntries()
     {
         // Act
         CrashLog.Write(LogPath, new InvalidOperationException("first"), Timestamp);
         CrashLog.Write(LogPath, new InvalidOperationException("second"), Timestamp.AddMinutes(1));
 
         // Assert
-        var text = File.ReadAllText(LogPath);
-        text.Should().Contain("[2026-09-04T22:00:00.0000000+00:00] Unhandled exception");
-        text.Should().Contain("first");
-        text.Should().Contain("[2026-09-04T22:01:00.0000000+00:00] Unhandled exception");
-        text.Should().Contain("second");
+        var text = await File.ReadAllTextAsync(LogPath);
+        await Assert.That(text)
+            .Contains("[2026-09-04T22:00:00.0000000+00:00] Unhandled exception")
+            .And.Contains("first")
+            .And.Contains("[2026-09-04T22:01:00.0000000+00:00] Unhandled exception")
+            .And.Contains("second");
     }
 
-    [Fact]
-    public void Write_OversizedLog_StartsNewFile()
+    [Test]
+    public async Task Write_OversizedLog_StartsNewFile()
     {
         // Arrange
-        File.WriteAllText(LogPath, new string('x', (int)CrashLog.MaximumBytes));
+        await File.WriteAllTextAsync(LogPath, new string('x', (int)CrashLog.MaximumBytes));
 
         // Act
         CrashLog.Write(LogPath, new InvalidOperationException("latest"), Timestamp);
 
         // Assert
-        var text = File.ReadAllText(LogPath);
-        text.Should().NotContain("xxx");
-        text.Should().Contain("latest");
+        var text = await File.ReadAllTextAsync(LogPath);
+        await Assert.That(text).DoesNotContain("xxx");
+        await Assert.That(text).Contains("latest");
     }
 
-    [Fact]
-    public void Write_UnwritableLocation_DoesNotThrow()
+    [Test]
+    public async Task Write_UnwritableLocation_DoesNotThrow()
     {
         // Arrange
         var path = Path.Combine(_directory, "missing", "NightEmber.log");
@@ -55,6 +56,6 @@ public sealed class CrashLogTests : IDisposable
         var write = () => CrashLog.Write(path, new InvalidOperationException("lost"), Timestamp);
 
         // Assert
-        write.Should().NotThrow();
+        await Assert.That(write).ThrowsNothing();
     }
 }

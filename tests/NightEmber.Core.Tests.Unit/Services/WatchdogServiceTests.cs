@@ -2,14 +2,14 @@ using NightEmber.Core.Services;
 
 namespace NightEmber.Core.Tests.Unit.Services;
 
-public sealed class WatchdogServiceTests
+internal sealed class WatchdogServiceTests
 {
-    [Theory]
-    [InlineData(0, false, 0, 0)]
-    [InlineData(0, true, 0, 0)]
-    [InlineData(1, true, 1, 0)]
-    [InlineData(1, false, 1, 1)]
-    public void Run_WaitResult_RechecksOrderlyExitBeforeRecovery(
+    [Test]
+    [Arguments(0, false, 0, 0)]
+    [Arguments(0, true, 0, 0)]
+    [Arguments(1, true, 1, 0)]
+    [Arguments(1, false, 1, 1)]
+    public async Task Run_WaitResult_RechecksOrderlyExitBeforeRecovery(
         int signaledHandle,
         bool orderly,
         int expectedChecks,
@@ -31,14 +31,14 @@ public sealed class WatchdogServiceTests
             () => resets++);
 
         // Assert
-        checks.Should().Be(expectedChecks);
-        resets.Should().Be(expectedResets);
+        await Assert.That(checks).IsEqualTo(expectedChecks);
+        await Assert.That(resets).IsEqualTo(expectedResets);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Run_ParentDisappearsDuringMonitoring_RespectsOrderlyExit(bool orderly)
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Run_ParentDisappearsDuringMonitoring_RespectsOrderlyExit(bool orderly)
     {
         // Arrange
         Exception[] failures =
@@ -58,11 +58,11 @@ public sealed class WatchdogServiceTests
         }
 
         // Assert
-        resetCounts.Should().AllSatisfy(resets => resets.Should().Be(orderly ? 0 : 1));
+        await Assert.That(resetCounts).All().Satisfy(resets => resets.IsEqualTo(orderly ? 0 : 1));
     }
 
-    [Fact]
-    public void Run_OrderlySignalArrivesWithParentExit_SuppressesRecovery()
+    [Test]
+    public async Task Run_OrderlySignalArrivesWithParentExit_SuppressesRecovery()
     {
         // Arrange
         var orderly = false;
@@ -80,11 +80,11 @@ public sealed class WatchdogServiceTests
             () => resets++);
 
         // Assert
-        resets.Should().Be(0);
+        await Assert.That(resets).IsEqualTo(0);
     }
 
-    [Fact]
-    public void Run_UnrelatedMonitoringFailure_PropagatesWithoutRecovery()
+    [Test]
+    public async Task Run_UnrelatedMonitoringFailure_PropagatesWithoutRecovery()
     {
         // Arrange
         var resets = 0;
@@ -102,13 +102,13 @@ public sealed class WatchdogServiceTests
             () => resets++);
 
         // Assert
-        run.Should().Throw<IOException>().WithMessage("unrelated");
-        resets.Should().Be(0);
-        checks.Should().Be(0);
+        await Assert.That(run).Throws<IOException>().WithMessage("unrelated", StringComparison.OrdinalIgnoreCase);
+        await Assert.That(resets).IsEqualTo(0);
+        await Assert.That(checks).IsEqualTo(0);
     }
 
-    [Fact]
-    public void Run_UnexpectedExit_RecoveryFailurePropagates()
+    [Test]
+    public async Task Run_UnexpectedExit_RecoveryFailurePropagates()
     {
         // Arrange
         var failure = new IOException("recovery failed");
@@ -117,11 +117,11 @@ public sealed class WatchdogServiceTests
         var run = () => WatchdogService.Run(0, _ => 1, _ => false, () => throw failure);
 
         // Assert
-        run.Should().Throw<IOException>().WithMessage("recovery failed");
+        await Assert.That(run).Throws<IOException>().WithMessage("recovery failed", StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    public void Run_UnexpectedExitAndNoDisplays_AttemptsRecoveryOnceWithoutThrowing()
+    [Test]
+    public async Task Run_UnexpectedExitAndNoDisplays_AttemptsRecoveryOnceWithoutThrowing()
     {
         // Arrange
         var resets = 0;
@@ -138,28 +138,28 @@ public sealed class WatchdogServiceTests
             });
 
         // Assert
-        run.Should().NotThrow();
-        resets.Should().Be(1);
+        await Assert.That(run).ThrowsNothing();
+        await Assert.That(resets).IsEqualTo(1);
     }
 
-    [Theory]
-    [InlineData(new[] { "--watchdog" }, true)]
-    [InlineData(new[] { "--watchdog", "1", "x" }, true)]
-    [InlineData(new[] { "--watchdog-launcher", "1", "x" }, true)]
-    [InlineData(new[] { "--WATCHDOG" }, false)]
-    [InlineData(new[] { "--hidden" }, false)]
-    [InlineData(new string[0], false)]
-    public void IsWatchdogCommand_Arguments_MatchesOnlyExactFirstSwitch(string[] arguments, bool expected)
+    [Test]
+    [Arguments(new[] { "--watchdog" }, true)]
+    [Arguments(new[] { "--watchdog", "1", "x" }, true)]
+    [Arguments(new[] { "--watchdog-launcher", "1", "x" }, true)]
+    [Arguments(new[] { "--WATCHDOG" }, false)]
+    [Arguments(new[] { "--hidden" }, false)]
+    [Arguments(new string[0], false)]
+    public async Task IsWatchdogCommand_Arguments_MatchesOnlyExactFirstSwitch(string[] arguments, bool expected)
     {
         // Act
         var result = WatchdogService.IsWatchdogCommand(arguments);
 
         // Assert
-        result.Should().Be(expected);
+        await Assert.That(result).IsEqualTo(expected);
     }
 
-    [Fact]
-    public void RunFromCommandLine_MalformedArguments_ReturnsErrorWithoutMonitoring()
+    [Test]
+    public async Task RunFromCommandLine_MalformedArguments_ReturnsErrorWithoutMonitoring()
     {
         // Arrange
         var runs = 0;
@@ -173,13 +173,13 @@ public sealed class WatchdogServiceTests
             (_, _) => runs++);
 
         // Assert
-        exitCode.Should().NotBe(0);
-        runs.Should().Be(0);
-        resets.Should().Be(0);
+        await Assert.That(exitCode).IsNotEqualTo(0);
+        await Assert.That(runs).IsEqualTo(0);
+        await Assert.That(resets).IsEqualTo(0);
     }
 
-    [Fact]
-    public void RunFromCommandLine_ValidArguments_MonitorsParsedProcess()
+    [Test]
+    public async Task RunFromCommandLine_ValidArguments_MonitorsParsedProcess()
     {
         // Arrange
         const string eventName = @"Local\NightEmber.Watchdog.0123456789abcdef0123456789abcdef";
@@ -193,14 +193,14 @@ public sealed class WatchdogServiceTests
             static (_, _) => throw new InvalidOperationException("unexpected launch"));
 
         // Assert
-        exitCode.Should().Be(0);
-        monitored.Should().Be((42, eventName));
+        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(monitored).IsEqualTo((42, eventName));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void RunFromCommandLine_OrderlyExitEventMissing_ResetsWithoutThrowing(bool resetFails)
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task RunFromCommandLine_OrderlyExitEventMissing_ResetsWithoutThrowing(bool resetFails)
     {
         // Arrange
         const string eventName = @"Local\NightEmber.Watchdog.0123456789abcdef0123456789abcdef";
@@ -221,14 +221,14 @@ public sealed class WatchdogServiceTests
             static (_, _) => throw new InvalidOperationException("unexpected launch"));
 
         // Assert
-        exitCode.Should().Be(0);
-        resets.Should().Be(1);
+        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(resets).IsEqualTo(1);
     }
 
-    [Theory]
-    [InlineData("--watchdog")]
-    [InlineData("--watchdog-launcher")]
-    public void TryParseArguments_ValidArguments_ReturnsParsedValues(string mode)
+    [Test]
+    [Arguments("--watchdog")]
+    [Arguments("--watchdog-launcher")]
+    public async Task TryParseArguments_ValidArguments_ReturnsParsedValues(string mode)
     {
         // Arrange
         const string eventName = @"Local\NightEmber.Watchdog.0123456789abcdef0123456789abcdef";
@@ -238,13 +238,13 @@ public sealed class WatchdogServiceTests
         var result = WatchdogService.TryParseArguments(arguments, out var processId, out var parsedEventName);
 
         // Assert
-        result.Should().BeTrue();
-        processId.Should().Be(42);
-        parsedEventName.Should().Be(eventName);
+        await Assert.That(result).IsTrue();
+        await Assert.That(processId).IsEqualTo(42);
+        await Assert.That(parsedEventName).IsEqualTo(eventName);
     }
 
-    [Fact]
-    public void RunFromCommandLine_Launcher_StartsWatchdogAndExitsWithoutMonitoring()
+    [Test]
+    public async Task RunFromCommandLine_Launcher_StartsWatchdogAndExitsWithoutMonitoring()
     {
         // Arrange
         const string eventName = @"Local\NightEmber.Watchdog.0123456789abcdef0123456789abcdef";
@@ -259,15 +259,15 @@ public sealed class WatchdogServiceTests
             (processId, name) => launched = (processId, name));
 
         // Assert
-        exitCode.Should().Be(0);
-        runs.Should().Be(0);
-        launched.Should().Be((42, eventName));
+        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(runs).IsEqualTo(0);
+        await Assert.That(launched).IsEqualTo((42, eventName));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void RunFromCommandLine_LauncherCannotStartWatchdog_ReturnsFailureWithoutReset(bool win32Failure)
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task RunFromCommandLine_LauncherCannotStartWatchdog_ReturnsFailureWithoutReset(bool win32Failure)
     {
         // Arrange
         const string eventName = @"Local\NightEmber.Watchdog.0123456789abcdef0123456789abcdef";
@@ -284,12 +284,12 @@ public sealed class WatchdogServiceTests
             (_, _) => throw failure);
 
         // Assert
-        exitCode.Should().NotBe(0);
-        resets.Should().Be(0);
+        await Assert.That(exitCode).IsNotEqualTo(0);
+        await Assert.That(resets).IsEqualTo(0);
     }
 
-    [Fact]
-    public void TryParseArguments_InvalidArguments_ReturnsFalseAndClearsOutputs()
+    [Test]
+    public async Task TryParseArguments_InvalidArguments_ReturnsFalseAndClearsOutputs()
     {
         // Arrange
         const string validEvent = @"Local\NightEmber.Watchdog.0123456789abcdef0123456789abcdef";
@@ -324,14 +324,14 @@ public sealed class WatchdogServiceTests
         // Assert
         foreach (var result in results)
         {
-            result.Result.Should().BeFalse();
-            result.ProcessId.Should().Be(0);
-            result.EventName.Should().BeEmpty();
+            await Assert.That(result.Result).IsFalse();
+            await Assert.That(result.ProcessId).IsEqualTo(0);
+            await Assert.That(result.EventName).IsEmpty();
         }
     }
 
-    [Fact]
-    public void IsProcessMonitoringException_KnownProcessFailures_ReturnsTrue()
+    [Test]
+    public async Task IsProcessMonitoringException_KnownProcessFailures_ReturnsTrue()
     {
         // Arrange
         Exception[] exceptions =
@@ -345,11 +345,11 @@ public sealed class WatchdogServiceTests
         var results = exceptions.Select(WatchdogService.IsProcessMonitoringException);
 
         // Assert
-        results.Should().AllSatisfy(static result => result.Should().BeTrue());
+        await Assert.That(results).All().Satisfy(static result => result.IsTrue());
     }
 
-    [Fact]
-    public void IsProcessMonitoringException_UnrelatedFailure_ReturnsFalse()
+    [Test]
+    public async Task IsProcessMonitoringException_UnrelatedFailure_ReturnsFalse()
     {
         // Arrange
         var exception = new IOException();
@@ -358,6 +358,6 @@ public sealed class WatchdogServiceTests
         var result = WatchdogService.IsProcessMonitoringException(exception);
 
         // Assert
-        result.Should().BeFalse();
+        await Assert.That(result).IsFalse();
     }
 }

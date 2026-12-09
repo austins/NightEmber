@@ -2,110 +2,110 @@ using NightEmber.Core.Display;
 
 namespace NightEmber.Core.Tests.Unit.Display;
 
-public sealed class GammaRampBuilderTests
+internal sealed class GammaRampBuilderTests
 {
-    [Fact]
-    public void Build_IdentityMultipliers_ReturnsThreeIdentityChannels()
+    [Test]
+    public async Task Build_IdentityMultipliers_ReturnsThreeIdentityChannels()
     {
         // Act
         var ramp = GammaRampBuilder.Build(1, 1, 1, 1, false);
 
         // Assert
-        ramp.Should().HaveCount(GammaRampBuilder.RampLength * 3);
+        await Assert.That(ramp).Count().IsEqualTo(GammaRampBuilder.RampLength * 3);
         for (var index = 0; index < GammaRampBuilder.RampLength; index++)
         {
             var expected = (ushort)(index * 257);
-            ramp[index].Should().Be(expected);
-            ramp[GammaRampBuilder.RampLength + index].Should().Be(expected);
-            ramp[2 * GammaRampBuilder.RampLength + index].Should().Be(expected);
+            await Assert.That(ramp[index]).IsEqualTo(expected);
+            await Assert.That(ramp[GammaRampBuilder.RampLength + index]).IsEqualTo(expected);
+            await Assert.That(ramp[2 * GammaRampBuilder.RampLength + index]).IsEqualTo(expected);
         }
     }
 
-    [Fact]
-    public void Build_DifferentChannelMultipliers_ScalesEachChannel()
+    [Test]
+    public async Task Build_DifferentChannelMultipliers_ScalesEachChannel()
     {
         // Act
         var ramp = GammaRampBuilder.Build(0.25, 0.5, 0.75, 0.8, false);
 
         // Assert
-        ramp[255].Should().Be(13107);
-        ramp[GammaRampBuilder.RampLength + 255].Should().Be(26214);
-        ramp[2 * GammaRampBuilder.RampLength + 255].Should().Be(39321);
+        await Assert.That(ramp[255]).IsEqualTo(13107);
+        await Assert.That(ramp[GammaRampBuilder.RampLength + 255]).IsEqualTo(26214);
+        await Assert.That(ramp[2 * GammaRampBuilder.RampLength + 255]).IsEqualTo(39321);
     }
 
-    [Fact]
-    public void Build_DriverFloorEnabled_KeepsEveryChannelAtOrAboveOneHalf()
+    [Test]
+    public async Task Build_DriverFloorEnabled_KeepsEveryChannelAtOrAboveOneHalf()
     {
         // Act
         var ramp = GammaRampBuilder.Build(0, 0.25, 0.5, 0.5, true);
 
         // Assert
-        ramp[255].Should().Be(32768);
-        ramp[GammaRampBuilder.RampLength + 255].Should().Be(32768);
-        ramp[2 * GammaRampBuilder.RampLength + 255].Should().Be(32768);
+        await Assert.That(ramp[255]).IsEqualTo(32768);
+        await Assert.That(ramp[GammaRampBuilder.RampLength + 255]).IsEqualTo(32768);
+        await Assert.That(ramp[2 * GammaRampBuilder.RampLength + 255]).IsEqualTo(32768);
     }
 
-    [Fact]
-    public void Build_DriverFloorEnabled_DimsOnlyHeadroomAboveFloor()
+    [Test]
+    public async Task Build_DriverFloorEnabled_DimsOnlyHeadroomAboveFloor()
     {
         // Act
         var ramp = GammaRampBuilder.Build(1, 0.75, 0.6, 0.75, true);
 
         // Assert
-        ramp[255].Should().Be(49151);
-        ramp[GammaRampBuilder.RampLength + 255].Should().Be(40959);
-        ramp[2 * GammaRampBuilder.RampLength + 255].Should().Be(36044);
+        await Assert.That(ramp[255]).IsEqualTo(49151);
+        await Assert.That(ramp[GammaRampBuilder.RampLength + 255]).IsEqualTo(40959);
+        await Assert.That(ramp[2 * GammaRampBuilder.RampLength + 255]).IsEqualTo(36044);
     }
 
-    [Fact]
-    public void Build_DriverFloorEnabled_DistinctWarmChannelsStayDistinctWhenDimmed()
+    [Test]
+    public async Task Build_DriverFloorEnabled_DistinctWarmChannelsStayDistinctWhenDimmed()
     {
         // Act
         var ramp = GammaRampBuilder.Build(1, 0.75, 0.55, 0.8, true);
 
         // Assert
-        ramp[255].Should().BeGreaterThan(ramp[GammaRampBuilder.RampLength + 255]);
-        ramp[GammaRampBuilder.RampLength + 255].Should().BeGreaterThan(ramp[2 * GammaRampBuilder.RampLength + 255]);
+        await Assert.That(ramp[255]).IsGreaterThan(ramp[GammaRampBuilder.RampLength + 255]);
+        await Assert.That(ramp[GammaRampBuilder.RampLength + 255]).IsGreaterThan(ramp[2 * GammaRampBuilder.RampLength + 255]);
     }
 
-    [Fact]
-    public void Build_DriverFloorEnabledAndBrightnessBelowFloor_ClampsBrightnessToFloor()
+    [Test]
+    public async Task Build_DriverFloorEnabledAndBrightnessBelowFloor_ClampsBrightnessToFloor()
     {
         // Act
         var ramp = GammaRampBuilder.Build(1, 1, 1, 0.2, true);
 
         // Assert
-        ramp[255].Should().Be(32768);
-        ramp[GammaRampBuilder.RampLength + 255].Should().Be(32768);
-        ramp[2 * GammaRampBuilder.RampLength + 255].Should().Be(32768);
+        await Assert.That(ramp[255]).IsEqualTo(32768);
+        await Assert.That(ramp[GammaRampBuilder.RampLength + 255]).IsEqualTo(32768);
+        await Assert.That(ramp[2 * GammaRampBuilder.RampLength + 255]).IsEqualTo(32768);
     }
 
-    [Fact]
-    public void Build_DriverFloorDisabled_AllowsZeroAndLowValues()
+    [Test]
+    public async Task Build_DriverFloorDisabled_AllowsZeroAndLowValues()
     {
         // Act
         var ramp = GammaRampBuilder.Build(0, 0.25, 0.5, 0.5, false);
 
         // Assert
-        ramp[255].Should().Be(0);
-        ramp[GammaRampBuilder.RampLength + 255].Should().Be(8192);
-        ramp[2 * GammaRampBuilder.RampLength + 255].Should().Be(16384);
+        await Assert.That(ramp[255]).IsEqualTo(0);
+        await Assert.That(ramp[GammaRampBuilder.RampLength + 255]).IsEqualTo(8192);
+        await Assert.That(ramp[2 * GammaRampBuilder.RampLength + 255]).IsEqualTo(16384);
     }
 
-    [Fact]
-    public void Build_ValuesAboveOne_ClampsWithoutOverflow()
+    [Test]
+    public async Task Build_ValuesAboveOne_ClampsWithoutOverflow()
     {
         // Act
         var ramp = GammaRampBuilder.Build(2, double.PositiveInfinity, 4, 2, false);
 
         // Assert
-        ramp[255].Should().Be(ushort.MaxValue);
-        ramp[GammaRampBuilder.RampLength + 255].Should().Be(ushort.MaxValue);
-        ramp[2 * GammaRampBuilder.RampLength + 255].Should().Be(ushort.MaxValue);
+        await Assert.That(ramp[255]).IsEqualTo(ushort.MaxValue);
+        await Assert.That(ramp[GammaRampBuilder.RampLength + 255]).IsEqualTo(ushort.MaxValue);
+        await Assert.That(ramp[2 * GammaRampBuilder.RampLength + 255]).IsEqualTo(ushort.MaxValue);
     }
 
-    [Fact]
-    public void BuildInto_PreviouslyUsedBuffer_OverwritesEveryRampEntry()
+    [Test]
+    public async Task BuildInto_PreviouslyUsedBuffer_OverwritesEveryRampEntry()
     {
         // Arrange
         var ramp = new ushort[GammaRampBuilder.RampElementCount];
@@ -115,14 +115,14 @@ public sealed class GammaRampBuilderTests
         GammaRampBuilder.BuildInto(ramp, 0.25, 0.5, 0.75, 0.8, false);
 
         // Assert
-        ramp.Should().NotContain(ushort.MaxValue);
-        ramp[255].Should().Be(13107);
-        ramp[GammaRampBuilder.RampLength + 255].Should().Be(26214);
-        ramp[2 * GammaRampBuilder.RampLength + 255].Should().Be(39321);
+        await Assert.That(ramp).DoesNotContain(ushort.MaxValue);
+        await Assert.That(ramp[255]).IsEqualTo(13107);
+        await Assert.That(ramp[GammaRampBuilder.RampLength + 255]).IsEqualTo(26214);
+        await Assert.That(ramp[2 * GammaRampBuilder.RampLength + 255]).IsEqualTo(39321);
     }
 
-    [Fact]
-    public void Build_UndersizedBuffer_Throws()
+    [Test]
+    public async Task Build_UndersizedBuffer_Throws()
     {
         // Arrange
         var ramp = new ushort[GammaRampBuilder.RampElementCount - 1];
@@ -131,6 +131,6 @@ public sealed class GammaRampBuilderTests
         var action = () => GammaRampBuilder.BuildInto(ramp, 1, 1, 1, 1, false);
 
         // Assert
-        action.Should().Throw<ArgumentException>().WithParameterName("ramp");
+        await Assert.That(action).Throws<ArgumentException>().WithParameterName("ramp");
     }
 }

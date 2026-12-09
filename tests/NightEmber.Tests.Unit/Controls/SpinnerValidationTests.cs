@@ -10,21 +10,21 @@ using NumericUpDown = NightEmber.Controls.NumericUpDown;
 
 namespace NightEmber.Tests.Unit.Controls;
 
-public sealed class SpinnerValidationTests
+internal sealed class SpinnerValidationTests
 {
-    [Theory]
-    [InlineData(false, Key.Up, KeyModifiers.Control)]
-    [InlineData(false, Key.Down, KeyModifiers.Shift)]
-    [InlineData(false, Key.Enter, KeyModifiers.Alt)]
-    [InlineData(true, Key.Up, KeyModifiers.Control)]
-    [InlineData(true, Key.Down, KeyModifiers.Shift)]
-    [InlineData(true, Key.Enter, KeyModifiers.Alt)]
+    [Test]
+    [Arguments(false, Key.Up, KeyModifiers.Control)]
+    [Arguments(false, Key.Down, KeyModifiers.Shift)]
+    [Arguments(false, Key.Enter, KeyModifiers.Alt)]
+    [Arguments(true, Key.Up, KeyModifiers.Control)]
+    [Arguments(true, Key.Down, KeyModifiers.Shift)]
+    [Arguments(true, Key.Enter, KeyModifiers.Alt)]
     public async Task ModifiedKey_InvalidEdit_KeepsTextEditingBehaviorWithoutValidating(
         bool timeInput,
         Key key,
         KeyModifiers modifiers)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = CreateInput(timeInput);
@@ -37,19 +37,19 @@ public sealed class SpinnerValidationTests
             AvaloniaTestHelper.PressKey(window, key, modifiers);
 
             // Assert
-            input.Text.Should().Be("invalid");
-            HasError(control).Should().BeFalse();
-            PreviousValueIsUnchanged(control);
+            await Assert.That(input.Text).IsEqualTo("invalid");
+            await Assert.That(await HasErrorAsync(control)).IsFalse();
+            await AssertPreviousValueAsync(control);
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task LostFocus_InvalidEdit_PreservesTextAndExposesAccessibleError(bool timeInput)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = CreateInput(timeInput);
@@ -57,30 +57,30 @@ public sealed class SpinnerValidationTests
             Focus(control);
             var input = Input(control);
             input.Text = "invalid";
-            var errorBeforeCommit = HasError(control);
+            var errorBeforeCommit = await HasErrorAsync(control);
 
             // Act
             other.Focus();
 
             // Assert
-            errorBeforeCommit.Should().BeFalse();
-            input.Text.Should().Be("invalid");
-            other.IsFocused.Should().BeTrue();
-            input.IsFocused.Should().BeFalse();
-            HasError(control).Should().BeTrue();
-            AutomationProperties.GetItemStatus(input).Should().Be(ErrorMessage(control));
-            AutomationProperties.GetItemStatus(input).Should().NotBeNullOrWhiteSpace();
-            PreviousValueIsUnchanged(control);
+            await Assert.That(errorBeforeCommit).IsFalse();
+            await Assert.That(input.Text).IsEqualTo("invalid");
+            await Assert.That(other.IsFocused).IsTrue();
+            await Assert.That(input.IsFocused).IsFalse();
+            await Assert.That(await HasErrorAsync(control)).IsTrue();
+            await Assert.That(AutomationProperties.GetItemStatus(input)).IsEqualTo(ErrorMessage(control));
+            await Assert.That(string.IsNullOrWhiteSpace(AutomationProperties.GetItemStatus(input))).IsFalse();
+            await AssertPreviousValueAsync(control);
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task Correction_AfterValidation_UpdatesErrorWithoutDiscardingText(bool timeInput)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = CreateInput(timeInput);
@@ -90,32 +90,32 @@ public sealed class SpinnerValidationTests
 
             // Act
             input.Text = timeInput ? "09:45" : "5000";
-            var corrected = HasError(control);
+            var corrected = await HasErrorAsync(control);
             input.Text = timeInput ? "99:45" : "5001";
-            var invalidAgain = HasError(control);
+            var invalidAgain = await HasErrorAsync(control);
             input.Text = timeInput ? "09:45" : "5000";
             var committed = Commit(control);
 
             // Assert
-            corrected.Should().BeFalse();
-            invalidAgain.Should().BeTrue();
-            committed.Should().BeTrue();
-            HasError(control).Should().BeFalse();
-            ErrorMessage(control).Should().BeEmpty();
-            input.Text.Should().Be(timeInput ? "09:45" : "5000");
+            await Assert.That(corrected).IsFalse();
+            await Assert.That(invalidAgain).IsTrue();
+            await Assert.That(committed).IsTrue();
+            await Assert.That(await HasErrorAsync(control)).IsFalse();
+            await Assert.That(ErrorMessage(control)).IsEmpty();
+            await Assert.That(input.Text).IsEqualTo(timeInput ? "09:45" : "5000");
         });
     }
 
-    [Theory]
-    [InlineData(false, Key.Enter)]
-    [InlineData(false, Key.Up)]
-    [InlineData(false, Key.Down)]
-    [InlineData(true, Key.Enter)]
-    [InlineData(true, Key.Up)]
-    [InlineData(true, Key.Down)]
+    [Test]
+    [Arguments(false, Key.Enter)]
+    [Arguments(false, Key.Up)]
+    [Arguments(false, Key.Down)]
+    [Arguments(true, Key.Enter)]
+    [Arguments(true, Key.Up)]
+    [Arguments(true, Key.Down)]
     public async Task AdjustmentOrCommit_InvalidEdit_DoesNotSilentlyReplaceIt(bool timeInput, Key key)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = CreateInput(timeInput);
@@ -128,20 +128,20 @@ public sealed class SpinnerValidationTests
             var handled = AvaloniaTestHelper.PressKey(window, key);
 
             // Assert
-            handled.Should().BeTrue();
-            input.Text.Should().Be("invalid");
-            HasError(control).Should().BeTrue();
-            PreviousValueIsUnchanged(control);
+            await Assert.That(handled).IsTrue();
+            await Assert.That(input.Text).IsEqualTo("invalid");
+            await Assert.That(await HasErrorAsync(control)).IsTrue();
+            await AssertPreviousValueAsync(control);
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task Escape_InvalidEdit_RestoresValueAndClearsError(bool timeInput)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = CreateInput(timeInput);
@@ -155,20 +155,20 @@ public sealed class SpinnerValidationTests
             AvaloniaTestHelper.PressKey(window, Key.Escape);
 
             // Assert
-            input.Text.Should().Be(timeInput ? "21:00" : "300");
-            HasError(control).Should().BeFalse();
-            AutomationProperties.GetItemStatus(input).Should().Be(timeInput ? "Hour selected" : null);
-            PreviousValueIsUnchanged(control);
+            await Assert.That(input.Text).IsEqualTo(timeInput ? "21:00" : "300");
+            await Assert.That(await HasErrorAsync(control)).IsFalse();
+            await Assert.That(AutomationProperties.GetItemStatus(input)).IsEqualTo(timeInput ? "Hour selected" : null);
+            await AssertPreviousValueAsync(control);
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(Key.Left, 4)]
-    [InlineData(Key.Right, 6)]
+    [Test]
+    [Arguments(Key.Left, 4)]
+    [Arguments(Key.Right, 6)]
     public async Task HorizontalArrows_PendingTimeEdit_AllowNormalCaretNavigation(Key key, int expectedCaret)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = CreateInput(true);
@@ -182,19 +182,19 @@ public sealed class SpinnerValidationTests
             AvaloniaTestHelper.PressKey(window, key);
 
             // Assert
-            input.Text.Should().Be("1212:00 PM");
-            input.CaretIndex.Should().Be(expectedCaret);
-            input.SelectedText.Should().BeEmpty();
+            await Assert.That(input.Text).IsEqualTo("1212:00 PM");
+            await Assert.That(input.CaretIndex).IsEqualTo(expectedCaret);
+            await Assert.That(input.SelectedText).IsEmpty();
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task InvalidEdit_Outline_ShowsOneErrorMessageOwnedByTheWindow(bool timeInput)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = CreateInput(timeInput);
@@ -207,24 +207,24 @@ public sealed class SpinnerValidationTests
             window.UpdateLayout();
 
             // Assert
-            HasError(control).Should().BeTrue();
-            control.Bounds.Height.Should().Be(heightBefore);
-            Spinner(control)
+            await Assert.That(await HasErrorAsync(control)).IsTrue();
+            await Assert.That(control.Bounds.Height).IsEqualTo(heightBefore);
+            var inlineMessages = Spinner(control)
                 .GetVisualDescendants()
                 .OfType<TextBlock>()
-                .Where(static text => text.IsVisible && !string.IsNullOrEmpty(text.Text))
-                .Should()
-                .BeEmpty("the settings window shows the message, so the control only draws the outline");
+                .Where(static text => text.IsVisible && !string.IsNullOrEmpty(text.Text));
+            await Assert.That(inlineMessages).IsEmpty()
+                .Because("the settings window shows the message, so the control only draws the outline");
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task ArrowClick_InvalidEdit_KeepsEditorFocusSoEscapeRevertsInsteadOfCancelling(bool timeInput)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = CreateInput(timeInput);
@@ -246,9 +246,9 @@ public sealed class SpinnerValidationTests
             AvaloniaTestHelper.PressKey(window, Key.Escape);
 
             // Assert
-            input.Text.Should().Be(timeInput ? "21:00" : "300");
-            HasError(control).Should().BeFalse();
-            cancelled.Should().BeFalse();
+            await Assert.That(input.Text).IsEqualTo(timeInput ? "21:00" : "300");
+            await Assert.That(await HasErrorAsync(control)).IsFalse();
+            await Assert.That(cancelled).IsFalse();
             window.Close();
         });
     }
@@ -265,15 +265,15 @@ public sealed class SpinnerValidationTests
             };
     }
 
-    private static void PreviousValueIsUnchanged(UserControl control)
+    private static async Task AssertPreviousValueAsync(UserControl control)
     {
         if (control is TimeUpDown time)
         {
-            time.TimeValue.Should().Be(TimeSpan.FromHours(21));
+            await Assert.That(time.TimeValue).IsEqualTo(TimeSpan.FromHours(21));
         }
         else
         {
-            ((NumericUpDown)control).NumericValue.Should().Be(300);
+            await Assert.That(((NumericUpDown)control).NumericValue).IsEqualTo(300);
         }
     }
 }

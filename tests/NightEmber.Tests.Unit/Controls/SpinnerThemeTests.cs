@@ -9,14 +9,14 @@ using NumericUpDown = NightEmber.Controls.NumericUpDown;
 
 namespace NightEmber.Tests.Unit.Controls;
 
-public sealed class SpinnerThemeTests
+internal sealed class SpinnerThemeTests
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task ThemeVariant_Changed_UpdatesSpinnerBrushesWithoutChangingItsSize(bool timeInput)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             UserControl control = timeInput ? new TimeUpDown() : new NumericUpDown();
@@ -31,23 +31,23 @@ public sealed class SpinnerThemeTests
                 results.Add((Input(control).Foreground, control.Bounds.Height));
 
                 // Assert
-                SolidColor(Spinner(control).Background).Should().Be(Resource(window, "TextControlBackground", variant));
-                BorderElement(control).BorderBrush.Should().BeSameAs(ResourceValue(window, "TextControlBorderBrush", variant));
-                SolidColor(Input(control).Foreground).Should().Be(Resource(window, "TextControlForeground", variant));
+                await Assert.That(SolidColor(Spinner(control).Background)).IsEqualTo(await ResourceColorAsync(window, "TextControlBackground", variant));
+                await Assert.That(BorderElement(control).BorderBrush).IsSameReferenceAs(await ResourceValueAsync(window, "TextControlBorderBrush", variant));
+                await Assert.That(SolidColor(Input(control).Foreground)).IsEqualTo(await ResourceColorAsync(window, "TextControlForeground", variant));
             }
 
-            results[0].Height.Should().Be(results[1].Height);
-            SolidColor(results[0].Foreground).Should().NotBe(SolidColor(results[1].Foreground));
+            await Assert.That(results[0].Height).IsEqualTo(results[1].Height);
+            await Assert.That(SolidColor(results[0].Foreground)).IsNotEqualTo(SolidColor(results[1].Foreground));
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task IsEnabled_DisabledSpinner_UsesDisabledThemeBrush(bool timeInput)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             UserControl control = timeInput ? new TimeUpDown() : new NumericUpDown();
@@ -65,20 +65,20 @@ public sealed class SpinnerThemeTests
                 window.UpdateLayout();
 
                 // Assert
-                SolidColor(Input(control).Foreground).Should().Be(Resource(window, "TextControlForegroundDisabled", variant));
-                Input(control).Foreground.Should().NotBeSameAs(enabled);
+                await Assert.That(SolidColor(Input(control).Foreground)).IsEqualTo(await ResourceColorAsync(window, "TextControlForegroundDisabled", variant));
+                await Assert.That(Input(control).Foreground).IsNotSameReferenceAs(enabled);
             }
 
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public async Task InvalidEdit_ThemeOutline_UsesErrorBrushWithoutMovingContent(bool timeInput)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             UserControl control = timeInput ? new TimeUpDown() : new NumericUpDown();
@@ -104,23 +104,24 @@ public sealed class SpinnerThemeTests
                 control.IsEnabled = true;
 
                 // Assert
-                SolidColor(errorBrush).Should().Be(Resource(window, "SystemFillColorCritical", variant));
-                SolidColor(disabledBrush).Should().Be(Resource(window, "SystemFillColorCritical", variant));
-                after.Should().Be(before);
-                HasError(control).Should().BeTrue();
+                var errorColor = await ResourceColorAsync(window, "SystemFillColorCritical", variant);
+                await Assert.That(SolidColor(errorBrush)).IsEqualTo(errorColor);
+                await Assert.That(SolidColor(disabledBrush)).IsEqualTo(errorColor);
+                await Assert.That(after).IsEqualTo(before);
+                await Assert.That(await HasErrorAsync(control)).IsTrue();
                 errorColors.Add(SolidColor(errorBrush));
 
                 control.Focus();
                 Input(control).Focus();
                 window.UpdateLayout();
-                SolidColor(BorderElement(control).BorderBrush).Should().Be(Resource(window, "SystemFillColorCritical", variant));
+                await Assert.That(SolidColor(BorderElement(control).BorderBrush)).IsEqualTo(errorColor);
                 AvaloniaTestHelper.PressKey(window, Key.Escape);
                 window.UpdateLayout();
-                HasError(control).Should().BeFalse();
-                BorderElement(control).BorderBrush.Should().BeSameAs(ResourceValue(window, "TextControlBorderBrushFocused", variant));
+                await Assert.That(await HasErrorAsync(control)).IsFalse();
+                await Assert.That(BorderElement(control).BorderBrush).IsSameReferenceAs(await ResourceValueAsync(window, "TextControlBorderBrushFocused", variant));
             }
 
-            errorColors[0].Should().NotBe(errorColors[1]);
+            await Assert.That(errorColors[0]).IsNotEqualTo(errorColors[1]);
             window.Close();
         });
     }
@@ -135,15 +136,15 @@ public sealed class SpinnerThemeTests
         return Spinner(control).GetVisualDescendants().OfType<Border>().Single(static border => border.Name == "BorderElement");
     }
 
-    private static object ResourceValue(Control scope, string key, ThemeVariant variant)
+    private static async Task<object> ResourceValueAsync(Control scope, string key, ThemeVariant variant)
     {
-        scope.TryFindResource(key, variant, out var resource).Should().BeTrue($"{key} should resolve for {variant}");
+        await Assert.That(scope.TryFindResource(key, variant, out var resource)).IsTrue().Because($"{key} should resolve for {variant}");
         return resource!;
     }
 
-    private static Color Resource(Control scope, string key, ThemeVariant variant)
+    private static async Task<Color> ResourceColorAsync(Control scope, string key, ThemeVariant variant)
     {
-        var resource = ResourceValue(scope, key, variant);
+        var resource = await ResourceValueAsync(scope, key, variant);
         return resource is ISolidColorBrush brush ? brush.Color : (Color)resource;
     }
 

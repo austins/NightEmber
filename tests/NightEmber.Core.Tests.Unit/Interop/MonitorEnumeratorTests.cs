@@ -1,13 +1,14 @@
 using NightEmber.Core.Interop;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using TUnit.Assertions.Enums;
 
 namespace NightEmber.Core.Tests.Unit.Interop;
 
-public sealed class MonitorEnumeratorTests
+internal sealed class MonitorEnumeratorTests
 {
-    [Fact]
-    public void GetDeviceNames_MultipleMonitors_ReturnsNamesInEnumerationOrder()
+    [Test]
+    public async Task GetDeviceNames_MultipleMonitors_ReturnsNamesInEnumerationOrder()
     {
         // Arrange
         var sizes = new List<uint>();
@@ -24,12 +25,12 @@ public sealed class MonitorEnumeratorTests
             });
 
         // Assert
-        sizes.Should().Equal(104, 104);
-        result.Should().Equal(@"\\.\DISPLAY1", @"\\.\DISPLAY2");
+        await Assert.That(sizes).IsEquivalentTo(new uint[] { 104, 104 });
+        await Assert.That(result).IsEquivalentTo(new List<string> { @"\\.\DISPLAY1", @"\\.\DISPLAY2" }, CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void GetDeviceNames_MaximumTerminatedName_PreservesAllCharacters()
+    [Test]
+    public async Task GetDeviceNames_MaximumTerminatedName_PreservesAllCharacters()
     {
         // Arrange
         var name = new string('a', 31);
@@ -44,11 +45,11 @@ public sealed class MonitorEnumeratorTests
             });
 
         // Assert
-        result.Should().Equal(name);
+        await Assert.That(result).IsEquivalentTo(new[] { name });
     }
 
-    [Fact]
-    public void GetDeviceNames_DataAfterTerminator_IgnoresUnusedBuffer()
+    [Test]
+    public async Task GetDeviceNames_DataAfterTerminator_IgnoresUnusedBuffer()
     {
         // Act
         var result = MonitorEnumerator.GetDeviceNames(
@@ -60,11 +61,11 @@ public sealed class MonitorEnumeratorTests
             });
 
         // Assert
-        result.Should().Equal(@"\\.\DISPLAY1");
+        await Assert.That(result).IsEquivalentTo(new List<string> { @"\\.\DISPLAY1" });
     }
 
-    [Fact]
-    public void GetDeviceNames_EnumerationFailure_ThrowsNativeError()
+    [Test]
+    public async Task GetDeviceNames_EnumerationFailure_ThrowsNativeError()
     {
         // Act
         var action = () => MonitorEnumerator.GetDeviceNames(
@@ -76,11 +77,12 @@ public sealed class MonitorEnumeratorTests
             static (_, ref _) => throw new InvalidOperationException());
 
         // Assert
-        action.Should().Throw<Win32Exception>().Which.NativeErrorCode.Should().Be(5);
+        var exception = await Assert.That(action).Throws<Win32Exception>();
+        await Assert.That(exception!.NativeErrorCode).IsEqualTo(5);
     }
 
-    [Fact]
-    public void GetDeviceNames_InfoFailure_PreservesErrorAcrossNativeCallback()
+    [Test]
+    public async Task GetDeviceNames_InfoFailure_PreservesErrorAcrossNativeCallback()
     {
         // Arrange
         bool? callbackResult = null;
@@ -101,12 +103,13 @@ public sealed class MonitorEnumeratorTests
             });
 
         // Assert
-        action.Should().Throw<Win32Exception>().Which.NativeErrorCode.Should().Be(6);
-        callbackResult.Should().BeFalse();
+        var exception = await Assert.That(action).Throws<Win32Exception>();
+        await Assert.That(exception!.NativeErrorCode).IsEqualTo(6);
+        await Assert.That(callbackResult).IsFalse();
     }
 
-    [Fact]
-    public void GetDeviceNames_CallbackThrows_RethrowsOutsideNativeCallback()
+    [Test]
+    public async Task GetDeviceNames_CallbackThrows_RethrowsOutsideNativeCallback()
     {
         // Arrange
         var error = new InvalidOperationException("Monitor information failed.");
@@ -122,12 +125,13 @@ public sealed class MonitorEnumeratorTests
             (_, ref _) => throw error);
 
         // Assert
-        action.Should().Throw<InvalidOperationException>().Which.Should().BeSameAs(error);
-        callbackResult.Should().BeFalse();
+        var exception = await Assert.That(action).Throws<InvalidOperationException>();
+        await Assert.That(exception!).IsSameReferenceAs(error);
+        await Assert.That(callbackResult).IsFalse();
     }
 
-    [Fact]
-    public void GetDeviceNames_NoMonitors_ThrowsInsteadOfReturningEmptyList()
+    [Test]
+    public async Task GetDeviceNames_NoMonitors_ThrowsInsteadOfReturningEmptyList()
     {
         // Act
         var action = () => MonitorEnumerator.GetDeviceNames(
@@ -135,13 +139,13 @@ public sealed class MonitorEnumeratorTests
             static (_, ref _) => throw new InvalidOperationException());
 
         // Assert
-        action.Should().Throw<Win32Exception>();
+        await Assert.That(action).Throws<Win32Exception>();
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("12345678901234567890123456789012")]
-    public void GetDeviceNames_InvalidName_ThrowsInsteadOfReturningPartialList(string name)
+    [Test]
+    [Arguments("")]
+    [Arguments("12345678901234567890123456789012")]
+    public async Task GetDeviceNames_InvalidName_ThrowsInsteadOfReturningPartialList(string name)
     {
         // Act
         var action = () => MonitorEnumerator.GetDeviceNames(
@@ -153,7 +157,7 @@ public sealed class MonitorEnumeratorTests
             });
 
         // Assert
-        action.Should().Throw<Win32Exception>();
+        await Assert.That(action).Throws<Win32Exception>();
     }
 
     private static void WriteDeviceName(ref NativeMethods.MonitorInfo info, string name)

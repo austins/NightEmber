@@ -12,10 +12,8 @@ namespace NightEmber.Tests.Unit;
 /// Supports isolated Avalonia unit tests without starting the application or displaying a window.
 /// </summary>
 /// <remarks>
-/// <c>Avalonia.Headless.XUnit</c> does not work with xunit.v3, so tests stay plain <c>[Fact]</c> methods
-/// and call <see cref="RunAsync" /> instead. One process-wide <see cref="HeadlessUnitTestSession" /> owns the UI
-/// thread and runs actions one at a time, each against a fresh <see cref="App" /> instance, so tests can run
-/// in parallel without sharing Avalonia state. The test app uses real Skia drawing so rendered pixels can be read.
+/// One process-wide <see cref="HeadlessUnitTestSession" /> owns the UI thread and runs tests one at a time,
+/// each against a fresh <see cref="App" /> instance. The test app uses real Skia drawing so rendered pixels can be read.
 /// </remarks>
 internal static class AvaloniaTestHelper
 {
@@ -23,25 +21,26 @@ internal static class AvaloniaTestHelper
         static () => HeadlessUnitTestSession.StartNew(typeof(TestApplication)));
 
     /// <summary>
-    /// Runs synchronous test code on the headless UI thread with a new application instance.
+    /// Runs test code and its awaited assertions on the headless UI thread with an isolated application instance.
     /// </summary>
     /// <param name="action">The test setup, operations, and assertions to execute on the UI thread.</param>
     /// <returns>A task that completes when cleanup finishes, or faults with the test or cleanup exception.</returns>
     /// <remarks>
-    /// Dispatcher work queued at background priority or higher runs after the action completes, but the
-    /// action itself does not run a message loop. Call <see cref="FlushDispatcher" /> to deliver queued work earlier.
+    /// Call <see cref="FlushDispatcher" /> before assertions that depend on queued dispatcher work.
+    /// The dispatcher pumps work while the action is suspended, but an assertion may complete synchronously.
     /// </remarks>
-    public static Task RunAsync(Action action)
+    public static Task RunAsync(Func<Task> action)
     {
         // The session reuses one UI thread, so tests that change the culture must not leak it to later tests.
-        return Session.Value.Dispatch(
-            () =>
+        return Session.Value.Dispatch<object?>(
+            async () =>
             {
                 var culture = CultureInfo.CurrentCulture;
                 var uiCulture = CultureInfo.CurrentUICulture;
                 try
                 {
-                    action();
+                    await action();
+                    return null;
                 }
                 finally
                 {

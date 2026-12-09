@@ -12,43 +12,44 @@ using NightEmber.Controls;
 using NightEmber.Core.Models;
 using NightEmber.Tests.Unit.Services;
 using System.Globalization;
+using TUnit.Assertions.Enums;
 using static NightEmber.Tests.Unit.Controls.SpinnerTestHelper;
 using NumericUpDown = NightEmber.Controls.NumericUpDown;
 
 namespace NightEmber.Tests.Unit;
 
-public sealed class MainWindowTests
+internal sealed class MainWindowTests
 {
-    [Fact]
+    [Test]
     public async Task Show_InitialFocus_IsOnStrength()
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Assert
-            Focused(window).Should().BeSameAs(Find<Slider>(window, "StrengthSlider"));
+            await Assert.That(Focused(window)).IsSameReferenceAs(Find<Slider>(window, "StrengthSlider"));
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Show_DefaultSize_ShowsAllContentWithoutScrolling()
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Arrange
             var scroller = window.GetVisualDescendants().OfType<ScrollViewer>().First();
 
             // Assert
-            scroller.Extent.Height.Should().BeLessThanOrEqualTo(scroller.Viewport.Height);
-            scroller.Extent.Width.Should().BeLessThanOrEqualTo(scroller.Viewport.Width);
+            await Assert.That(scroller.Extent.Height).IsLessThanOrEqualTo(scroller.Viewport.Height);
+            await Assert.That(scroller.Extent.Width).IsLessThanOrEqualTo(scroller.Viewport.Width);
         });
     }
 
-    [Theory]
-    [InlineData("invalid", "invalid")]
-    [InlineData("21:00", "21:00")]
+    [Test]
+    [Arguments("invalid", "invalid")]
+    [Arguments("21:00", "21:00")]
     public async Task Save_DefaultSizeWithMostErrorsShown_ShowsAllContentWithoutScrolling(string on, string off)
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Arrange
             Find<RadioButton>(window, "CustomModeRadio").IsChecked = true;
@@ -62,19 +63,19 @@ public sealed class MainWindowTests
             window.UpdateLayout();
 
             // Assert
-            Find<TextBlock>(window, "FadeDurationErrorText").IsEffectivelyVisible.Should().BeTrue();
-            Find<StackPanel>(window, "ScheduleErrors").Bounds.Height.Should().BeGreaterThan(0);
-            scroller.Extent.Height.Should().BeLessThanOrEqualTo(scroller.Viewport.Height);
+            await Assert.That(Find<TextBlock>(window, "FadeDurationErrorText").IsEffectivelyVisible).IsTrue();
+            await Assert.That(Find<StackPanel>(window, "ScheduleErrors").Bounds.Height).IsGreaterThan(0);
+            await Assert.That(scroller.Extent.Height).IsLessThanOrEqualTo(scroller.Viewport.Height);
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Tab_CustomSchedule_VisitsEachControlOnceWithOneRadioStopAndCycles()
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Arrange
-            var expected = new object[]
+            var expected = new object?[]
             {
                 Find<Slider>(window, "StrengthSlider"),
                 Find<Slider>(window, "BrightnessSlider"),
@@ -104,21 +105,23 @@ public sealed class MainWindowTests
             }
 
             // Assert
-            forward.Should().Equal(expected.Skip(1));
-            backward.Should().Equal(expected.Reverse().Skip(1));
+            await Assert.That(forward)
+                .IsEquivalentTo(expected.Skip(1), ReferenceEqualityComparer.Instance, CollectionOrdering.Matching);
+            await Assert.That(backward)
+                .IsEquivalentTo(expected.Reverse().Skip(1), ReferenceEqualityComparer.Instance, CollectionOrdering.Matching);
         });
     }
 
-    [Theory]
-    [InlineData("ManualModeRadio")]
-    [InlineData("SunsetModeRadio")]
+    [Test]
+    [Arguments("ManualModeRadio")]
+    [Arguments("SunsetModeRadio")]
     public async Task Tab_NonCustomSchedule_SelectedRadioIsTheStopAndCustomFieldsAreSkipped(string radioName)
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Arrange
             Find<RadioButton>(window, radioName).IsChecked = true;
-            var expected = new object[]
+            var expected = new object?[]
             {
                 Find<Slider>(window, "BrightnessSlider"),
                 Find<RadioButton>(window, radioName),
@@ -135,24 +138,25 @@ public sealed class MainWindowTests
             }
 
             // Assert
-            visited.Should().Equal(expected);
-            Find<Grid>(window, "CustomTimePanel").IsEnabled.Should().BeFalse();
+            await Assert.That(visited)
+                .IsEquivalentTo(expected, ReferenceEqualityComparer.Instance, CollectionOrdering.Matching);
+            await Assert.That(Find<Grid>(window, "CustomTimePanel").IsEnabled).IsFalse();
         });
     }
 
-    [Theory]
-    [InlineData(Key.Down, FlowDirection.LeftToRight, "ManualModeRadio")]
-    [InlineData(Key.Up, FlowDirection.LeftToRight, "SunsetModeRadio")]
-    [InlineData(Key.Right, FlowDirection.LeftToRight, "ManualModeRadio")]
-    [InlineData(Key.Left, FlowDirection.LeftToRight, "SunsetModeRadio")]
-    [InlineData(Key.Left, FlowDirection.RightToLeft, "ManualModeRadio")]
-    [InlineData(Key.Right, FlowDirection.RightToLeft, "SunsetModeRadio")]
+    [Test]
+    [Arguments(Key.Down, FlowDirection.LeftToRight, "ManualModeRadio")]
+    [Arguments(Key.Up, FlowDirection.LeftToRight, "SunsetModeRadio")]
+    [Arguments(Key.Right, FlowDirection.LeftToRight, "ManualModeRadio")]
+    [Arguments(Key.Left, FlowDirection.LeftToRight, "SunsetModeRadio")]
+    [Arguments(Key.Left, FlowDirection.RightToLeft, "ManualModeRadio")]
+    [Arguments(Key.Right, FlowDirection.RightToLeft, "SunsetModeRadio")]
     public async Task ScheduleArrowKey_SelectsAndWrapsAccordingToFlowDirection(
         Key key,
         FlowDirection flowDirection,
         string expectedRadio)
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Arrange
             window.FlowDirection = flowDirection;
@@ -165,24 +169,24 @@ public sealed class MainWindowTests
             var handled = AvaloniaTestHelper.PressKey(window, key);
 
             // Assert
-            handled.Should().BeTrue();
-            expected.IsChecked.Should().BeTrue();
-            current.IsChecked.Should().BeFalse();
-            Focused(window).Should().BeSameAs(expected);
-            expected.IsTabStop.Should().BeTrue();
-            current.IsTabStop.Should().BeFalse();
-            Find<Grid>(window, "CustomTimePanel").IsEnabled.Should().BeFalse();
+            await Assert.That(handled).IsTrue();
+            await Assert.That(expected.IsChecked).IsTrue();
+            await Assert.That(current.IsChecked).IsFalse();
+            await Assert.That(Focused(window)).IsSameReferenceAs(expected);
+            await Assert.That(expected.IsTabStop).IsTrue();
+            await Assert.That(current.IsTabStop).IsFalse();
+            await Assert.That(Find<Grid>(window, "CustomTimePanel").IsEnabled).IsFalse();
         });
     }
 
-    [Theory]
-    [InlineData(Key.Down, KeyModifiers.Control)]
-    [InlineData(Key.Up, KeyModifiers.Shift)]
-    [InlineData(Key.Right, KeyModifiers.Alt)]
-    [InlineData(Key.Home, KeyModifiers.None)]
+    [Test]
+    [Arguments(Key.Down, KeyModifiers.Control)]
+    [Arguments(Key.Up, KeyModifiers.Shift)]
+    [Arguments(Key.Right, KeyModifiers.Alt)]
+    [Arguments(Key.Home, KeyModifiers.None)]
     public async Task ScheduleKey_ModifiedOrUnrelated_DoesNotChangeTheSelection(Key key, KeyModifiers modifiers)
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Arrange
             var current = Find<RadioButton>(window, "CustomModeRadio");
@@ -193,20 +197,20 @@ public sealed class MainWindowTests
             AvaloniaTestHelper.PressKey(window, key, modifiers);
 
             // Assert
-            current.IsChecked.Should().BeTrue();
-            Find<Grid>(window, "CustomTimePanel").IsEnabled.Should().BeTrue();
+            await Assert.That(current.IsChecked).IsTrue();
+            await Assert.That(Find<Grid>(window, "CustomTimePanel").IsEnabled).IsTrue();
         });
     }
 
-    [Theory]
-    [InlineData('g', "StrengthSlider")]
-    [InlineData('b', "BrightnessSlider")]
-    [InlineData('o', "CustomOnInput")]
-    [InlineData('f', "CustomOffInput")]
-    [InlineData('t', "FadeDurationInput")]
+    [Test]
+    [Arguments('g', "StrengthSlider")]
+    [Arguments('b', "BrightnessSlider")]
+    [Arguments('o', "CustomOnInput")]
+    [Arguments('f', "CustomOffInput")]
+    [Arguments('t', "FadeDurationInput")]
     public async Task AccessKey_FieldLabel_FocusesTheEditor(char letter, string name)
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Arrange
             Find<CheckBox>(window, "StartupCheckBox").Focus();
@@ -217,17 +221,17 @@ public sealed class MainWindowTests
 
             // Assert
             var target = Find<Control>(window, name);
-            Focused(window).Should().Be(target is UserControl input ? Input(input) : target);
+            await Assert.That(Focused(window)).IsEqualTo(target is UserControl input ? Input(input) : target);
         });
     }
 
-    [Theory]
-    [InlineData('n', "ManualModeRadio")]
-    [InlineData('u', "SunsetModeRadio")]
-    [InlineData('h', "CustomModeRadio")]
+    [Test]
+    [Arguments('n', "ManualModeRadio")]
+    [Arguments('u', "SunsetModeRadio")]
+    [Arguments('h', "CustomModeRadio")]
     public async Task AccessKey_ScheduleOption_SelectsIt(char letter, string radioName)
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Arrange
             Find<RadioButton>(window, letter == 'h' ? "ManualModeRadio" : "CustomModeRadio").IsChecked = true;
@@ -236,15 +240,15 @@ public sealed class MainWindowTests
             AvaloniaTestHelper.PressAccessKey(window, letter);
 
             // Assert
-            Find<RadioButton>(window, radioName).IsChecked.Should().BeTrue();
-            Find<Grid>(window, "CustomTimePanel").IsEnabled.Should().Be(letter == 'h');
+            await Assert.That(Find<RadioButton>(window, radioName).IsChecked).IsTrue();
+            await Assert.That(Find<Grid>(window, "CustomTimePanel").IsEnabled).IsEqualTo(letter == 'h');
         });
     }
 
-    [Fact]
+    [Test]
     public async Task AccessKey_Startup_TogglesTheCheckBox()
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Arrange
             var startup = Find<CheckBox>(window, "StartupCheckBox");
@@ -254,15 +258,15 @@ public sealed class MainWindowTests
             AvaloniaTestHelper.PressAccessKey(window, 'a');
 
             // Assert
-            startup.IsChecked.Should().Be(before != true);
+            await Assert.That(startup.IsChecked).IsEqualTo(before != true);
         });
     }
 
-    [Theory]
-    [InlineData(ColorContrastPreference.High, "#FFFFFF", "#000000")]
-    [InlineData(ColorContrastPreference.High, "#000000", "#FFFFFF")]
-    [InlineData(ColorContrastPreference.NoPreference, "#FFFFFF", null)]
-    public void GetHighContrastAccentForeground_Contrast_ReadsOnTheAccent(
+    [Test]
+    [Arguments(ColorContrastPreference.High, "#FFFFFF", "#000000")]
+    [Arguments(ColorContrastPreference.High, "#000000", "#FFFFFF")]
+    [Arguments(ColorContrastPreference.NoPreference, "#FFFFFF", null)]
+    public async Task GetHighContrastAccentForeground_Contrast_ReadsOnTheAccent(
         ColorContrastPreference contrast,
         string accent,
         string? expected)
@@ -274,13 +278,13 @@ public sealed class MainWindowTests
         var foreground = App.GetHighContrastAccentForeground(values);
 
         // Assert
-        foreground.Should().Be(expected is null ? null : Color.Parse(expected));
+        await Assert.That(foreground).IsEqualTo(expected is null ? null : Color.Parse(expected));
     }
 
-    [Fact]
+    [Test]
     public async Task AccessKey_Save_SavesAndClosesTheWindow()
     {
-        await WithWindow((window, fixture) =>
+        await WithWindow(async (window, fixture) =>
         {
             // Arrange
             var closed = WatchClosed(window);
@@ -289,15 +293,15 @@ public sealed class MainWindowTests
             AvaloniaTestHelper.PressAccessKey(window, 's');
 
             // Assert
-            fixture.Runtime.Saved.Should().NotBeNull();
-            closed().Should().BeTrue();
+            await Assert.That(fixture.Runtime.Saved).IsNotNull();
+            await Assert.That(closed()).IsTrue();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task AccessKey_Cancel_ClosesWithoutSaving()
     {
-        await WithWindow((window, fixture) =>
+        await WithWindow(async (window, fixture) =>
         {
             // Arrange
             var closed = WatchClosed(window);
@@ -306,15 +310,15 @@ public sealed class MainWindowTests
             AvaloniaTestHelper.PressAccessKey(window, 'c');
 
             // Assert
-            fixture.Runtime.Saved.Should().BeNull();
-            closed().Should().BeTrue();
+            await Assert.That(fixture.Runtime.Saved).IsNull();
+            await Assert.That(closed()).IsTrue();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Enter_FromASlider_ActivatesSave()
     {
-        await WithWindow((window, fixture) =>
+        await WithWindow(async (window, fixture) =>
         {
             // Arrange
             var closed = WatchClosed(window);
@@ -323,15 +327,15 @@ public sealed class MainWindowTests
             AvaloniaTestHelper.PressKey(window, Key.Enter);
 
             // Assert
-            fixture.Runtime.Saved.Should().NotBeNull();
-            closed().Should().BeTrue();
+            await Assert.That(fixture.Runtime.Saved).IsNotNull();
+            await Assert.That(closed()).IsTrue();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Enter_OnAFocusedCheckBox_TogglesItInsteadOfSaving()
     {
-        await WithWindow((window, fixture) =>
+        await WithWindow(async (window, fixture) =>
         {
             // Arrange
             var startup = Find<CheckBox>(window, "StartupCheckBox");
@@ -343,15 +347,15 @@ public sealed class MainWindowTests
             AvaloniaTestHelper.PressKey(window, Key.Enter);
 
             // Assert
-            startup.IsChecked.Should().Be(before != true);
-            fixture.Runtime.Saved.Should().BeNull();
+            await Assert.That(startup.IsChecked).IsEqualTo(before != true);
+            await Assert.That(fixture.Runtime.Saved).IsNull();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Escape_FromAControl_ActivatesCancel()
     {
-        await WithWindow((window, fixture) =>
+        await WithWindow(async (window, fixture) =>
         {
             // Arrange
             var closed = WatchClosed(window);
@@ -360,21 +364,21 @@ public sealed class MainWindowTests
             AvaloniaTestHelper.PressKey(window, Key.Escape);
 
             // Assert
-            fixture.Runtime.Saved.Should().BeNull();
-            closed().Should().BeTrue();
+            await Assert.That(fixture.Runtime.Saved).IsNull();
+            await Assert.That(closed()).IsTrue();
         });
     }
 
-    [Theory]
-    [InlineData("en-US", 1.0)]
-    [InlineData("en-US", 1.5)]
-    [InlineData("en-US", 2.0)]
-    [InlineData("de-DE", 1.0)]
-    [InlineData("de-DE", 1.5)]
-    [InlineData("de-DE", 2.0)]
+    [Test]
+    [Arguments("en-US", 1.0)]
+    [Arguments("en-US", 1.5)]
+    [Arguments("en-US", 2.0)]
+    [Arguments("de-DE", 1.0)]
+    [Arguments("de-DE", 1.5)]
+    [Arguments("de-DE", 2.0)]
     public async Task Show_MinimumWidth_SpinnerValuesFitTheirEditors(string culture, double scaling)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
@@ -402,22 +406,22 @@ public sealed class MainWindowTests
                 .ToArray();
 
             // Assert
-            window.RenderScaling.Should().Be(scaling);
-            slack.Should().AllSatisfy(static value => value.Should().BeGreaterThanOrEqualTo(0));
+            await Assert.That(window.RenderScaling).IsEqualTo(scaling);
+            await Assert.That(slack).All(static value => value >= 0);
             var page = window.GetVisualDescendants().OfType<ScrollViewer>().First();
-            page.Extent.Width.Should().BeLessThanOrEqualTo(page.Viewport.Width);
+            await Assert.That(page.Extent.Width).IsLessThanOrEqualTo(page.Viewport.Width);
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData("en-US", "CustomOnInput")]
-    [InlineData("en-US", "CustomOffInput")]
-    [InlineData("de-DE", "CustomOnInput")]
-    [InlineData("de-DE", "CustomOffInput")]
+    [Test]
+    [Arguments("en-US", "CustomOnInput")]
+    [Arguments("en-US", "CustomOffInput")]
+    [Arguments("de-DE", "CustomOnInput")]
+    [Arguments("de-DE", "CustomOffInput")]
     public async Task Show_MinimumWidth_CustomTimeEditorStaysInsideViewport(string culture, string editorName)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
@@ -435,16 +439,16 @@ public sealed class MainWindowTests
             var right = left + editor.Bounds.Width;
 
             // Assert
-            left.Should().BeGreaterThanOrEqualTo(0);
-            right.Should().BeLessThanOrEqualTo(page.Viewport.Width);
+            await Assert.That(left).IsGreaterThanOrEqualTo(0);
+            await Assert.That(right).IsLessThanOrEqualTo(page.Viewport.Width);
             window.Close();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Automation_FocusableInputs_ExposeNameHelpAndAccessKey()
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Arrange
             (string Name, string Label, string Shortcut)[] expected =
@@ -464,17 +468,17 @@ public sealed class MainWindowTests
                 var peer = ControlAutomationPeer.CreatePeerForElement(focusable);
 
                 // Assert
-                peer.GetName().Should().Be(label, name);
-                peer.GetHelpText().Should().NotBeNullOrWhiteSpace(name);
-                peer.GetAcceleratorKey().Should().Be(shortcut, name);
+                await Assert.That(peer.GetName()).IsEqualTo(label).Because(name);
+                await Assert.That(string.IsNullOrWhiteSpace(peer.GetHelpText())).IsFalse().Because(name);
+                await Assert.That(peer.GetAcceleratorKey()).IsEqualTo(shortcut).Because(name);
             }
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Automation_Buttons_ExposeNamesWithoutAccessKeyMarkers()
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Act
             var names = new Control[]
@@ -490,20 +494,23 @@ public sealed class MainWindowTests
                 .ToArray();
 
             // Assert
-            names.Should().Equal(
-                "Cancel",
-                "Save",
-                "Never (manual only)",
-                "Sunset to sunrise",
-                "Set hours",
-                "Start automatically when I sign in");
+            await Assert.That(names).IsEquivalentTo(
+                [
+                    "Cancel",
+                    "Save",
+                    "Never (manual only)",
+                    "Sunset to sunrise",
+                    "Set hours",
+                    "Start automatically when I sign in",
+                ],
+                CollectionOrdering.Matching);
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Cancel_AfterSliderPreview_RestoresSavedGammaWithoutSaving()
     {
-        await WithWindow((window, fixture) =>
+        await WithWindow(async (window, fixture) =>
         {
             // Arrange
             var strength = Find<Slider>(window, "StrengthSlider");
@@ -518,18 +525,18 @@ public sealed class MainWindowTests
             CancelButton(window).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             // Assert
-            appliedBeforeDispatch.Should().Be(0);
-            preview.Should().Be((MainWindow.StrengthToTemperature(40), 80d));
-            fixture.Gamma.Applied.Should().HaveCount(2);
-            fixture.Gamma.Applied[^1].Should().Be((3400d, 75d));
-            fixture.Runtime.Saved.Should().BeNull();
+            await Assert.That(appliedBeforeDispatch).IsEqualTo(0);
+            await Assert.That(preview).IsEqualTo((MainWindow.StrengthToTemperature(40), 80d));
+            await Assert.That(fixture.Gamma.Applied).Count().IsEqualTo(2);
+            await Assert.That(fixture.Gamma.Applied[^1]).IsEqualTo((3400d, 75d));
+            await Assert.That(fixture.Runtime.Saved).IsNull();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Close_WithPendingSliderPreview_DiscardsPreview()
     {
-        await WithWindow((window, fixture) =>
+        await WithWindow(async (window, fixture) =>
         {
             // Arrange
             var strength = Find<Slider>(window, "StrengthSlider");
@@ -540,14 +547,14 @@ public sealed class MainWindowTests
             AvaloniaTestHelper.FlushDispatcher();
 
             // Assert
-            fixture.Gamma.Applied.Should().BeEmpty();
+            await Assert.That(fixture.Gamma.Applied).IsEmpty();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task GammaError_WhileOpen_IsShownInlineUntilAnApplySucceeds()
     {
-        await WithWindow((window, fixture) =>
+        await WithWindow(async (window, fixture) =>
         {
             // Arrange
             var error = Find<TextBlock>(window, "GammaErrorText");
@@ -561,24 +568,24 @@ public sealed class MainWindowTests
             AvaloniaTestHelper.FlushDispatcher();
 
             // Assert
-            shown.IsVisible.Should().BeTrue();
-            shown.Text.Should().NotBeNullOrWhiteSpace();
-            error.IsVisible.Should().BeFalse();
+            await Assert.That(shown.IsVisible).IsTrue();
+            await Assert.That(string.IsNullOrWhiteSpace(shown.Text)).IsFalse();
+            await Assert.That(error.IsVisible).IsFalse();
         });
     }
 
-    [Theory]
-    [InlineData("CustomOnInput", "1212:00 PM", "CustomOnErrorText")]
-    [InlineData("CustomOffInput", "", "CustomOffErrorText")]
-    [InlineData("FadeDurationInput", "5001", "FadeDurationErrorText")]
-    [InlineData("FadeDurationInput", "", "FadeDurationErrorText")]
-    [InlineData("FadeDurationInput", "99999999999999", "FadeDurationErrorText")]
+    [Test]
+    [Arguments("CustomOnInput", "1212:00 PM", "CustomOnErrorText")]
+    [Arguments("CustomOffInput", "", "CustomOffErrorText")]
+    [Arguments("FadeDurationInput", "5001", "FadeDurationErrorText")]
+    [Arguments("FadeDurationInput", "", "FadeDurationErrorText")]
+    [Arguments("FadeDurationInput", "99999999999999", "FadeDurationErrorText")]
     public async Task Save_InvalidInput_PreservesTextShowsInlineErrorFocusesItAndDoesNotSave(
         string inputName,
         string text,
         string errorName)
     {
-        await WithWindow((window, fixture) =>
+        await WithWindow(async (window, fixture) =>
         {
             // Arrange
             var control = Find<UserControl>(window, inputName);
@@ -590,20 +597,20 @@ public sealed class MainWindowTests
             Save(window);
 
             // Assert
-            fixture.Runtime.Saved.Should().BeNull();
-            input.Text.Should().Be(text);
-            HasError(control).Should().BeTrue();
+            await Assert.That(fixture.Runtime.Saved).IsNull();
+            await Assert.That(input.Text).IsEqualTo(text);
+            await Assert.That(await HasErrorAsync(control)).IsTrue();
             var error = Find<TextBlock>(window, errorName);
-            error.Text.Should().Contain(ErrorMessage(control));
-            error.IsEffectivelyVisible.Should().BeTrue();
-            Focused(window).Should().BeSameAs(input);
+            await Assert.That(error.Text).Contains(ErrorMessage(control));
+            await Assert.That(error.IsEffectivelyVisible).IsTrue();
+            await Assert.That(Focused(window)).IsSameReferenceAs(input);
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Save_MultipleInvalidInputs_ReportsEveryFieldFocusesTheFirstThenSavesCorrections()
     {
-        await WithWindow((window, fixture) =>
+        await WithWindow(async (window, fixture) =>
         {
             // Arrange
             var on = Find<TimeUpDown>(window, "CustomOnInput");
@@ -615,7 +622,7 @@ public sealed class MainWindowTests
 
             // Act
             Save(window);
-            var errors = new[] { HasError(on), HasError(off), HasError(duration) };
+            var errors = new[] { await HasErrorAsync(on), await HasErrorAsync(off), await HasErrorAsync(duration) };
             var focused = Focused(window);
             Input(on).Text = "22:30";
             Input(off).Text = "06:15";
@@ -623,21 +630,21 @@ public sealed class MainWindowTests
             Save(window);
 
             // Assert
-            errors.Should().AllBeEquivalentTo(true);
-            focused.Should().BeSameAs(Input(on));
-            fixture.Runtime.Saved.Should().NotBeNull();
-            fixture.Runtime.Saved.CustomOn.Should().Be("22:30");
-            fixture.Runtime.Saved.CustomOff.Should().Be("06:15");
-            fixture.Runtime.Saved.FadeMs.Should().Be(5000);
+            await Assert.That(errors).All(static error => error);
+            await Assert.That(focused).IsSameReferenceAs(Input(on));
+            await Assert.That(fixture.Runtime.Saved).IsNotNull();
+            await Assert.That(fixture.Runtime.Saved.CustomOn).IsEqualTo("22:30");
+            await Assert.That(fixture.Runtime.Saved.CustomOff).IsEqualTo("06:15");
+            await Assert.That(fixture.Runtime.Saved.FadeMs).IsEqualTo(5000);
         });
     }
 
-    [Theory]
-    [InlineData("ManualModeRadio", (int)ScheduleMode.Manual)]
-    [InlineData("SunsetModeRadio", (int)ScheduleMode.Sunset)]
+    [Test]
+    [Arguments("ManualModeRadio", (int)ScheduleMode.Manual)]
+    [Arguments("SunsetModeRadio", (int)ScheduleMode.Sunset)]
     public async Task Save_InactiveCustomInputs_DoesNotBlockOnUnusedInvalidEdits(string radioName, int mode)
     {
-        await WithWindow((window, fixture) =>
+        await WithWindow(async (window, fixture) =>
         {
             // Arrange
             var on = Find<TimeUpDown>(window, "CustomOnInput");
@@ -650,17 +657,17 @@ public sealed class MainWindowTests
             Save(window);
 
             // Assert
-            errorsShown.Should().BeFalse();
-            fixture.Runtime.Saved.Should().NotBeNull();
-            fixture.Runtime.Saved.Mode.Should().Be((ScheduleMode)mode);
-            fixture.Runtime.Saved.CustomOn.Should().Be("21:00");
+            await Assert.That(errorsShown).IsFalse();
+            await Assert.That(fixture.Runtime.Saved).IsNotNull();
+            await Assert.That(fixture.Runtime.Saved.Mode).IsEqualTo((ScheduleMode)mode);
+            await Assert.That(fixture.Runtime.Saved.CustomOn).IsEqualTo("21:00");
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Save_MatchingScheduleTimes_ShowsInlineErrorThatClearsWhenCorrected()
     {
-        await WithWindow((window, fixture) =>
+        await WithWindow(async (window, fixture) =>
         {
             // Arrange
             var input = Input(Find<TimeUpDown>(window, "CustomOffInput"));
@@ -677,19 +684,19 @@ public sealed class MainWindowTests
             Save(window);
 
             // Assert
-            savedBeforeCorrection.Should().BeNull();
-            focused.Should().BeSameAs(input);
-            message.Should().Contain("different");
-            correctedMessage.Should().BeEmpty();
-            fixture.Runtime.Saved.Should().NotBeNull();
-            fixture.Runtime.Saved.CustomOff.Should().Be("07:00");
+            await Assert.That(savedBeforeCorrection).IsNull();
+            await Assert.That(focused).IsSameReferenceAs(input);
+            await Assert.That(message).Contains("different");
+            await Assert.That(correctedMessage).IsEmpty();
+            await Assert.That(fixture.Runtime.Saved).IsNotNull();
+            await Assert.That(fixture.Runtime.Saved.CustomOff).IsEqualTo("07:00");
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Save_MatchingScheduleTimes_ExposesErrorOnFocusedEditorAndLiveRegionUntilCorrected()
     {
-        await WithWindow((window, _) =>
+        await WithWindow(async (window, _) =>
         {
             // Arrange
             var input = Input(Find<TimeUpDown>(window, "CustomOffInput"));
@@ -706,24 +713,24 @@ public sealed class MainWindowTests
             var helpCorrected = ControlAutomationPeer.CreatePeerForElement(input).GetHelpText();
 
             // Assert
-            liveRegionVisibleBeforeError.Should().BeTrue();
-            error.IsEffectivelyVisible.Should().BeTrue();
-            Focused(window).Should().BeSameAs(input);
-            helpWithError.Should().Contain("Set different turn-on and turn-off times");
-            errorLiveSetting.Should().Be(AutomationLiveSetting.Assertive);
-            helpCorrected.Should().NotContain("Set different");
-            helpCorrected.Should().Contain("Turn-off time");
+            await Assert.That(liveRegionVisibleBeforeError).IsTrue();
+            await Assert.That(error.IsEffectivelyVisible).IsTrue();
+            await Assert.That(Focused(window)).IsSameReferenceAs(input);
+            await Assert.That(helpWithError).Contains("Set different turn-on and turn-off times");
+            await Assert.That(errorLiveSetting).IsEqualTo(AutomationLiveSetting.Assertive);
+            await Assert.That(helpCorrected).DoesNotContain("Set different");
+            await Assert.That(helpCorrected).Contains("Turn-off time");
         });
     }
 
-    [Theory]
-    [InlineData(3400, 67, 3400)]
-    [InlineData(3400, 67.4, 3400)]
-    [InlineData(3400, 66.5, 3464)]
-    [InlineData(3400, 67.6, 3372)]
-    [InlineData(6500, -1, 6500)]
-    [InlineData(1900, 101, 1900)]
-    public void BuildSettings_Strength_PreservesUnchangedTemperatureOrRoundsAndClamps(
+    [Test]
+    [Arguments(3400, 67, 3400)]
+    [Arguments(3400, 67.4, 3400)]
+    [Arguments(3400, 66.5, 3464)]
+    [Arguments(3400, 67.6, 3372)]
+    [Arguments(6500, -1, 6500)]
+    [Arguments(1900, 101, 1900)]
+    public async Task BuildSettings_Strength_PreservesUnchangedTemperatureOrRoundsAndClamps(
         int original,
         double strength,
         int expected)
@@ -735,14 +742,14 @@ public sealed class MainWindowTests
         var settings = MainWindow.BuildSettings(original, strength, 80, ScheduleMode.Manual, TimeSpan.Zero, off, 300);
 
         // Assert
-        settings.Temperature.Should().Be(expected);
+        await Assert.That(settings.Temperature).IsEqualTo(expected);
     }
 
-    [Theory]
-    [InlineData((int)ScheduleMode.Manual, 80.5, 80)]
-    [InlineData((int)ScheduleMode.Custom, 81.5, 82)]
-    [InlineData((int)ScheduleMode.Sunset, 99.6, 100)]
-    public void BuildSettings_SaveValues_PreservesModeFadeAndPortableTimes(
+    [Test]
+    [Arguments((int)ScheduleMode.Manual, 80.5, 80)]
+    [Arguments((int)ScheduleMode.Custom, 81.5, 82)]
+    [Arguments((int)ScheduleMode.Sunset, 99.6, 100)]
+    public async Task BuildSettings_SaveValues_PreservesModeFadeAndPortableTimes(
         int mode,
         double brightness,
         int expectedBrightness)
@@ -755,58 +762,58 @@ public sealed class MainWindowTests
         var settings = MainWindow.BuildSettings(3400, 67, brightness, (ScheduleMode)mode, customOn, customOff, 1234);
 
         // Assert
-        settings.Brightness.Should().Be(expectedBrightness);
-        settings.Mode.Should().Be((ScheduleMode)mode);
-        settings.CustomOn.Should().Be("21:35");
-        settings.CustomOff.Should().Be("07:05");
-        settings.FadeMs.Should().Be(1234);
+        await Assert.That(settings.Brightness).IsEqualTo(expectedBrightness);
+        await Assert.That(settings.Mode).IsEqualTo((ScheduleMode)mode);
+        await Assert.That(settings.CustomOn).IsEqualTo("21:35");
+        await Assert.That(settings.CustomOff).IsEqualTo("07:05");
+        await Assert.That(settings.FadeMs).IsEqualTo(1234);
     }
 
-    [Theory]
-    [InlineData(6500, 0)]
-    [InlineData(3400, 67)]
-    [InlineData(1900, 100)]
-    public void TemperatureToStrength_KnownTemperature_ReturnsExpectedStrength(int temperature, int expected)
+    [Test]
+    [Arguments(6500, 0)]
+    [Arguments(3400, 67)]
+    [Arguments(1900, 100)]
+    public async Task TemperatureToStrength_KnownTemperature_ReturnsExpectedStrength(int temperature, int expected)
     {
         // Act
         var result = MainWindow.TemperatureToStrength(temperature);
 
         // Assert
-        result.Should().Be(expected);
+        await Assert.That(result).IsEqualTo(expected);
     }
 
-    [Theory]
-    [InlineData(-1, 6500)]
-    [InlineData(0, 6500)]
-    [InlineData(1, 6454)]
-    [InlineData(50, 4200)]
-    [InlineData(99, 1946)]
-    [InlineData(100, 1900)]
-    [InlineData(101, 1900)]
-    public void StrengthToTemperature_Strength_ClampsAndConvertsTemperature(int strength, int expected)
+    [Test]
+    [Arguments(-1, 6500)]
+    [Arguments(0, 6500)]
+    [Arguments(1, 6454)]
+    [Arguments(50, 4200)]
+    [Arguments(99, 1946)]
+    [Arguments(100, 1900)]
+    [Arguments(101, 1900)]
+    public async Task StrengthToTemperature_Strength_ClampsAndConvertsTemperature(int strength, int expected)
     {
         // Act
         var result = MainWindow.StrengthToTemperature(strength);
 
         // Assert
-        result.Should().Be(expected);
+        await Assert.That(result).IsEqualTo(expected);
     }
 
-    [Theory]
-    [InlineData(21, 7, true)]
-    [InlineData(0, 1, true)]
-    [InlineData(7, 7, false)]
-    public void IsCustomWindowValid_ScheduleTimes_DetectsZeroLengthWindow(int onHours, int offHours, bool expected)
+    [Test]
+    [Arguments(21, 7, true)]
+    [Arguments(0, 1, true)]
+    [Arguments(7, 7, false)]
+    public async Task IsCustomWindowValid_ScheduleTimes_DetectsZeroLengthWindow(int onHours, int offHours, bool expected)
     {
         // Act
         var result = MainWindow.IsCustomWindowValid(TimeSpan.FromHours(onHours), TimeSpan.FromHours(offHours));
 
         // Assert
-        result.Should().Be(expected);
+        await Assert.That(result).IsEqualTo(expected);
     }
 
-    [Fact]
-    public void IsCustomWindowValid_TimesWithinSameMinute_RejectsIdenticalPersistedTimes()
+    [Test]
+    public async Task IsCustomWindowValid_TimesWithinSameMinute_RejectsIdenticalPersistedTimes()
     {
         // Arrange
         var on = new TimeSpan(21, 0, 15);
@@ -816,12 +823,12 @@ public sealed class MainWindowTests
         var result = MainWindow.IsCustomWindowValid(on, off);
 
         // Assert
-        result.Should().BeFalse();
+        await Assert.That(result).IsFalse();
     }
 
-    private static Task WithWindow(Action<MainWindow, AppControllerTests.ControllerFixture> action)
+    private static Task WithWindow(Func<MainWindow, AppControllerTests.ControllerFixture, Task> action)
     {
-        return AvaloniaTestHelper.RunAsync(() =>
+        return AvaloniaTestHelper.RunAsync(async () =>
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-GB");
             using var fixture = new AppControllerTests.ControllerFixture();
@@ -830,7 +837,7 @@ public sealed class MainWindowTests
             AvaloniaTestHelper.Show(window);
             try
             {
-                action(window, fixture);
+                await action(window, fixture);
             }
             finally
             {

@@ -3,10 +3,10 @@ using NightEmber.Core.Scheduling;
 
 namespace NightEmber.Core.Tests.Unit.Scheduling;
 
-public sealed class SolarCalculatorTests
+internal sealed class SolarCalculatorTests
 {
-    [Fact]
-    public void GetTimeZoneLocation_KnownZone_UsesRepresentativeLatitudeAndOffsetLongitude()
+    [Test]
+    public async Task GetTimeZoneLocation_KnownZone_UsesRepresentativeLatitudeAndOffsetLongitude()
     {
         // Arrange
         var timeZone = TimeZoneInfo.CreateCustomTimeZone(
@@ -19,13 +19,13 @@ public sealed class SolarCalculatorTests
         var result = SolarCalculator.GetTimeZoneLocation(timeZone);
 
         // Assert
-        result.Latitude.Should().Be(40);
-        result.Longitude.Should().Be(-75);
-        result.Source.Should().Be("Eastern Standard Time");
+        await Assert.That(result.Latitude).IsEqualTo(40);
+        await Assert.That(result.Longitude).IsEqualTo(-75);
+        await Assert.That(result.Source).IsEqualTo("Eastern Standard Time");
     }
 
-    [Fact]
-    public void GetTimeZoneLocation_UnknownZone_UsesClampedEquatorialEstimate()
+    [Test]
+    public async Task GetTimeZoneLocation_UnknownZone_UsesClampedEquatorialEstimate()
     {
         // Arrange
         var timeZone = TimeZoneInfo.CreateCustomTimeZone(
@@ -38,13 +38,13 @@ public sealed class SolarCalculatorTests
         var result = SolarCalculator.GetTimeZoneLocation(timeZone);
 
         // Assert
-        result.Latitude.Should().Be(0);
-        result.Longitude.Should().Be(180);
-        result.Source.Should().Be("Unknown Test Zone (equatorial estimate)");
+        await Assert.That(result.Latitude).IsEqualTo(0);
+        await Assert.That(result.Longitude).IsEqualTo(180);
+        await Assert.That(result.Source).IsEqualTo("Unknown Test Zone (equatorial estimate)");
     }
 
-    [Fact]
-    public void GetSunTimes_EquatorAtEquinox_ReturnsExpectedApproximateTimes()
+    [Test]
+    public async Task GetSunTimes_EquatorAtEquinox_ReturnsExpectedApproximateTimes()
     {
         // Arrange
         var date = CalendarDate(2026, 3, 20);
@@ -55,17 +55,17 @@ public sealed class SolarCalculatorTests
         var sunset = result.Sunset ?? throw new InvalidOperationException("Expected sunset.");
 
         // Assert
-        sunrise.Date.Should().Be(date);
-        sunset.Date.Should().Be(date);
-        sunrise.TimeOfDay.Should().BeGreaterThanOrEqualTo(TimeSpan.FromHours(5));
-        sunrise.TimeOfDay.Should().BeLessThanOrEqualTo(TimeSpan.FromHours(7));
-        sunset.TimeOfDay.Should().BeGreaterThanOrEqualTo(TimeSpan.FromHours(17));
-        sunset.TimeOfDay.Should().BeLessThanOrEqualTo(TimeSpan.FromHours(19));
-        sunset.Should().BeAfter(sunrise);
+        await Assert.That(sunrise.Date).IsEqualTo(date);
+        await Assert.That(sunset.Date).IsEqualTo(date);
+        await Assert.That(sunrise.TimeOfDay).IsGreaterThanOrEqualTo(TimeSpan.FromHours(5));
+        await Assert.That(sunrise.TimeOfDay).IsLessThanOrEqualTo(TimeSpan.FromHours(7));
+        await Assert.That(sunset.TimeOfDay).IsGreaterThanOrEqualTo(TimeSpan.FromHours(17));
+        await Assert.That(sunset.TimeOfDay).IsLessThanOrEqualTo(TimeSpan.FromHours(19));
+        await Assert.That(sunset).IsGreaterThan(sunrise);
     }
 
-    [Fact]
-    public void GetSunTimes_NorthernLatitude_HasLongerSummerDayThanWinterDay()
+    [Test]
+    public async Task GetSunTimes_NorthernLatitude_HasLongerSummerDayThanWinterDay()
     {
         // Arrange
         var location = new SolarLocation(40, -75, "Test");
@@ -78,11 +78,11 @@ public sealed class SolarCalculatorTests
         var winterDayLength = DayLength(winter);
 
         // Assert
-        summerDayLength.Should().BeGreaterThan(winterDayLength);
+        await Assert.That(summerDayLength).IsGreaterThan(winterDayLength);
     }
 
-    [Fact]
-    public void GetSunTimes_SouthernLatitude_HasLongerDecemberDayThanJuneDay()
+    [Test]
+    public async Task GetSunTimes_SouthernLatitude_HasLongerDecemberDayThanJuneDay()
     {
         // Arrange
         var location = new SolarLocation(-34, 151, "Test");
@@ -95,15 +95,15 @@ public sealed class SolarCalculatorTests
         var decemberDayLength = DayLength(december);
 
         // Assert
-        decemberDayLength.Should().BeGreaterThan(juneDayLength);
+        await Assert.That(decemberDayLength).IsGreaterThan(juneDayLength);
     }
 
-    [Theory]
-    [InlineData(90, 6, 21)]
-    [InlineData(90, 12, 21)]
-    [InlineData(-90, 6, 21)]
-    [InlineData(-90, 12, 21)]
-    public void GetSunTimes_PolarDateWithoutHorizonCrossing_ReturnsNulls(double latitude, int month, int day)
+    [Test]
+    [Arguments(90, 6, 21)]
+    [Arguments(90, 12, 21)]
+    [Arguments(-90, 6, 21)]
+    [Arguments(-90, 12, 21)]
+    public async Task GetSunTimes_PolarDateWithoutHorizonCrossing_ReturnsNulls(double latitude, int month, int day)
     {
         // Act
         var result = SolarCalculator.GetSunTimes(
@@ -112,12 +112,12 @@ public sealed class SolarCalculatorTests
             TimeZoneInfo.Utc);
 
         // Assert
-        result.Sunrise.Should().BeNull();
-        result.Sunset.Should().BeNull();
+        await Assert.That(result.Sunrise).IsNull();
+        await Assert.That(result.Sunset).IsNull();
     }
 
-    [Fact]
-    public void GetSunTimes_AlignedLongitudeAndUtcOffset_PreservesApproximateWallClockTime()
+    [Test]
+    public async Task GetSunTimes_AlignedLongitudeAndUtcOffset_PreservesApproximateWallClockTime()
     {
         // Arrange
         var date = CalendarDate(2026, 4, 15);
@@ -134,12 +134,12 @@ public sealed class SolarCalculatorTests
         var sunsetDifference = (shiftedSunset.TimeOfDay - utcSunset.TimeOfDay).Duration();
 
         // Assert
-        sunriseDifference.Should().BeLessThanOrEqualTo(TimeSpan.FromMinutes(5));
-        sunsetDifference.Should().BeLessThanOrEqualTo(TimeSpan.FromMinutes(5));
+        await Assert.That(sunriseDifference).IsLessThanOrEqualTo(TimeSpan.FromMinutes(5));
+        await Assert.That(sunsetDifference).IsLessThanOrEqualTo(TimeSpan.FromMinutes(5));
     }
 
-    [Fact]
-    public void GetSunTimes_RequestedTimeZone_ChangesWallClockResultWithoutChangingDate()
+    [Test]
+    public async Task GetSunTimes_RequestedTimeZone_ChangesWallClockResultWithoutChangingDate()
     {
         // Arrange
         var date = CalendarDate(2026, 3, 20);
@@ -154,12 +154,12 @@ public sealed class SolarCalculatorTests
         var difference = shiftedSunrise - utcSunrise;
 
         // Assert
-        shiftedSunrise.Date.Should().Be(date);
-        difference.Should().Be(TimeSpan.FromHours(5));
+        await Assert.That(shiftedSunrise.Date).IsEqualTo(date);
+        await Assert.That(difference).IsEqualTo(TimeSpan.FromHours(5));
     }
 
-    [Fact]
-    public void GetSunTimes_DaylightSavingZone_AppliesOffsetForCalculatedDate()
+    [Test]
+    public async Task GetSunTimes_DaylightSavingZone_AppliesOffsetForCalculatedDate()
     {
         // Arrange
         var location = new SolarLocation(40, -75, "Test");
@@ -201,21 +201,21 @@ public sealed class SolarCalculatorTests
         var winterDaylight = SolarCalculator.GetSunTimes(location, winterDate, daylightZone);
 
         // Assert
-        summerDaylight.Sunrise.Should().Be(summerStandard.Sunrise?.AddHours(1));
-        summerDaylight.Sunset.Should().Be(summerStandard.Sunset?.AddHours(1));
-        winterDaylight.Should().Be(winterStandard);
+        await Assert.That(summerDaylight.Sunrise).IsEqualTo(summerStandard.Sunrise?.AddHours(1));
+        await Assert.That(summerDaylight.Sunset).IsEqualTo(summerStandard.Sunset?.AddHours(1));
+        await Assert.That(winterDaylight).IsEqualTo(winterStandard);
     }
 
-    [Theory]
-    [InlineData("Pacific Standard Time", 3, 8, 1)]
-    [InlineData("Pacific Standard Time", 3, 9, 1)]
-    [InlineData("Pacific Standard Time", 11, 1, 0)]
-    [InlineData("Pacific Standard Time", 11, 2, 0)]
-    [InlineData("AUS Eastern Standard Time", 4, 5, 0)]
-    [InlineData("AUS Eastern Standard Time", 4, 6, 0)]
-    [InlineData("AUS Eastern Standard Time", 10, 4, 1)]
-    [InlineData("AUS Eastern Standard Time", 10, 5, 1)]
-    public void GetSunTimes_DaylightSavingBoundary_UsesEventDateOffset(
+    [Test]
+    [Arguments("Pacific Standard Time", 3, 8, 1)]
+    [Arguments("Pacific Standard Time", 3, 9, 1)]
+    [Arguments("Pacific Standard Time", 11, 1, 0)]
+    [Arguments("Pacific Standard Time", 11, 2, 0)]
+    [Arguments("AUS Eastern Standard Time", 4, 5, 0)]
+    [Arguments("AUS Eastern Standard Time", 4, 6, 0)]
+    [Arguments("AUS Eastern Standard Time", 10, 4, 1)]
+    [Arguments("AUS Eastern Standard Time", 10, 5, 1)]
+    public async Task GetSunTimes_DaylightSavingBoundary_UsesEventDateOffset(
         string zoneId, int month, int day, int daylightHours)
     {
         // Arrange
@@ -230,18 +230,18 @@ public sealed class SolarCalculatorTests
         var standard = SolarCalculator.GetSunTimes(location, date, standardZone);
 
         // Assert
-        actual.Sunrise.Should().Be(standard.Sunrise?.AddHours(daylightHours));
-        actual.Sunset.Should().Be(standard.Sunset?.AddHours(daylightHours));
-        actual.Sunrise.Should().NotBeNull();
-        actual.Sunset.Should().NotBeNull();
-        actual.Sunrise.Value.Date.Should().Be(date);
-        actual.Sunset.Value.Date.Should().Be(date);
+        await Assert.That(actual.Sunrise).IsEqualTo(standard.Sunrise?.AddHours(daylightHours));
+        await Assert.That(actual.Sunset).IsEqualTo(standard.Sunset?.AddHours(daylightHours));
+        await Assert.That(actual.Sunrise).IsNotNull();
+        await Assert.That(actual.Sunset).IsNotNull();
+        await Assert.That(actual.Sunrise.Value.Date).IsEqualTo(date);
+        await Assert.That(actual.Sunset.Value.Date).IsEqualTo(date);
     }
 
-    [Theory]
-    [InlineData(3, 8, 18, false)]
-    [InlineData(11, 1, 17, true)]
-    public void ShouldBeOn_PacificDaylightSavingBoundary_UsesCorrectSunset(
+    [Test]
+    [Arguments(3, 8, 18, false)]
+    [Arguments(11, 1, 17, true)]
+    public async Task ShouldBeOn_PacificDaylightSavingBoundary_UsesCorrectSunset(
         int month, int day, int hour, bool expected)
     {
         // Arrange
@@ -254,13 +254,13 @@ public sealed class SolarCalculatorTests
         var on = ScheduleService.ShouldBeOn(settings, now, location, timeZone);
 
         // Assert
-        on.Should().Be(expected);
+        await Assert.That(on).IsEqualTo(expected);
     }
 
-    [Theory]
-    [InlineData(-180)]
-    [InlineData(180)]
-    public void GetSunTimes_DateLineLongitude_NormalizesResultToRequestedDate(double longitude)
+    [Test]
+    [Arguments(-180)]
+    [Arguments(180)]
+    public async Task GetSunTimes_DateLineLongitude_NormalizesResultToRequestedDate(double longitude)
     {
         // Arrange
         var date = CalendarDate(2026, 1, 1);
@@ -269,10 +269,10 @@ public sealed class SolarCalculatorTests
         var result = SolarCalculator.GetSunTimes(new SolarLocation(0, longitude, "Date line"), date, TimeZoneInfo.Utc);
 
         // Assert
-        result.Sunrise.Should().NotBeNull();
-        result.Sunset.Should().NotBeNull();
-        result.Sunrise.Value.Date.Should().Be(date);
-        result.Sunset.Value.Date.Should().Be(date);
+        await Assert.That(result.Sunrise).IsNotNull();
+        await Assert.That(result.Sunset).IsNotNull();
+        await Assert.That(result.Sunrise.Value.Date).IsEqualTo(date);
+        await Assert.That(result.Sunset.Value.Date).IsEqualTo(date);
     }
 
     private static TimeSpan DayLength(SunTimes times)

@@ -132,6 +132,9 @@ Requires Windows and the .NET 11 SDK.
 dotnet build .\NightEmber.slnx
 ```
 
+Run the TUnit suite with `dotnet test`, or run one test class with
+`dotnet test --treenode-filter "/*/*/ClassName/*"`.
+
 ## Publish a self-contained portable executable
 
 ```powershell

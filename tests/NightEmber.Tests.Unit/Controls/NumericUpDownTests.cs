@@ -9,16 +9,16 @@ using NumericUpDown = NightEmber.Controls.NumericUpDown;
 
 namespace NightEmber.Tests.Unit.Controls;
 
-public sealed class NumericUpDownTests
+internal sealed class NumericUpDownTests
 {
-    [Theory]
-    [InlineData(-1, 10)]
-    [InlineData(10, 10)]
-    [InlineData(50, 50)]
-    [InlineData(101, 100)]
+    [Test]
+    [Arguments(-1, 10)]
+    [Arguments(10, 10)]
+    [Arguments(50, 50)]
+    [Arguments(101, 100)]
     public async Task NumericValue_OutsideRange_IsCoerced(int value, int expected)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new NumericUpDown
@@ -31,15 +31,15 @@ public sealed class NumericUpDownTests
             control.NumericValue = value;
 
             // Assert
-            control.NumericValue.Should().Be(expected);
-            Input(control).Text.Should().Be(expected.ToString(CultureInfo.CurrentCulture));
+            await Assert.That(control.NumericValue).IsEqualTo(expected);
+            await Assert.That(Input(control).Text).IsEqualTo(expected.ToString(CultureInfo.CurrentCulture));
         });
     }
 
-    [Fact]
+    [Test]
     public async Task RangeChanges_ExistingValue_RecoercesAndRefreshesText()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new NumericUpDown { NumericValue = 50 };
@@ -51,19 +51,19 @@ public sealed class NumericUpDownTests
             control.Minimum = 60;
 
             // Assert
-            afterMaximum.Should().Be((40, "40"));
-            control.NumericValue.Should().Be(60);
-            Input(control).Text.Should().Be("60");
+            await Assert.That(afterMaximum).IsEqualTo((40, "40"));
+            await Assert.That(control.NumericValue).IsEqualTo(60);
+            await Assert.That(Input(control).Text).IsEqualTo("60");
         });
     }
 
-    [Theory]
-    [InlineData(0, 1)]
-    [InlineData(-5, 1)]
-    [InlineData(25, 25)]
+    [Test]
+    [Arguments(0, 1)]
+    [Arguments(-5, 1)]
+    [Arguments(25, 25)]
     public async Task Increment_InvalidValue_IsCoercedToPositive(int increment, int expected)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new NumericUpDown();
@@ -72,23 +72,23 @@ public sealed class NumericUpDownTests
             control.Increment = increment;
 
             // Assert
-            control.Increment.Should().Be(expected);
+            await Assert.That(control.Increment).IsEqualTo(expected);
         });
     }
 
-    [Theory]
-    [InlineData("0", 0, true)]
-    [InlineData("35", 35, true)]
-    [InlineData("100", 100, true)]
-    [InlineData("150", 25, false)]
-    [InlineData("", 25, false)]
-    [InlineData("invalid", 25, false)]
-    [InlineData("12.5", 25, false)]
-    [InlineData("-10", 25, false)]
-    [InlineData("2147483648", 25, false)]
+    [Test]
+    [Arguments("0", 0, true)]
+    [Arguments("35", 35, true)]
+    [Arguments("100", 100, true)]
+    [Arguments("150", 25, false)]
+    [Arguments("", 25, false)]
+    [Arguments("invalid", 25, false)]
+    [Arguments("12.5", 25, false)]
+    [Arguments("-10", 25, false)]
+    [Arguments("2147483648", 25, false)]
     public async Task CommitEdit_ValidOrInvalidText_CommitsOrPreservesInvalidEdit(string text, int expected, bool valid)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -99,21 +99,21 @@ public sealed class NumericUpDownTests
             var committed = control.CommitEdit();
 
             // Assert
-            committed.Should().Be(valid);
-            control.NumericValue.Should().Be(expected);
-            Input(control).Text.Should().Be(text);
-            HasError(control).Should().Be(!valid);
+            await Assert.That(committed).IsEqualTo(valid);
+            await Assert.That(control.NumericValue).IsEqualTo(expected);
+            await Assert.That(Input(control).Text).IsEqualTo(text);
+            await Assert.That(await HasErrorAsync(control)).IsEqualTo(!valid);
         });
     }
 
-    [Theory]
-    [InlineData(Key.Up, 95, 100)]
-    [InlineData(Key.Down, 5, 0)]
-    [InlineData(Key.Up, 40, 50)]
-    [InlineData(Key.Down, 40, 30)]
+    [Test]
+    [Arguments(Key.Up, 95, 100)]
+    [Arguments(Key.Down, 5, 0)]
+    [Arguments(Key.Up, 40, 50)]
+    [Arguments(Key.Down, 40, 30)]
     public async Task ArrowKeys_ValueNearBoundary_AdjustsAndClamps(Key key, int initial, int expected)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new NumericUpDown
@@ -128,19 +128,19 @@ public sealed class NumericUpDownTests
             var handled = AvaloniaTestHelper.PressKey(window, key);
 
             // Assert
-            handled.Should().BeTrue();
-            control.NumericValue.Should().Be(expected);
-            Input(control).SelectedText.Should().Be(Input(control).Text);
+            await Assert.That(handled).IsTrue();
+            await Assert.That(control.NumericValue).IsEqualTo(expected);
+            await Assert.That(Input(control).SelectedText).IsEqualTo(Input(control).Text);
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(Key.Enter, 42)]
-    [InlineData(Key.Escape, 25)]
+    [Test]
+    [Arguments(Key.Enter, 42)]
+    [Arguments(Key.Escape, 25)]
     public async Task EditKeys_PendingText_CommitsOrCancels(Key key, int expected)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new NumericUpDown { NumericValue = 25 };
@@ -152,19 +152,19 @@ public sealed class NumericUpDownTests
             var handled = AvaloniaTestHelper.PressKey(window, key);
 
             // Assert
-            handled.Should().BeTrue();
-            control.NumericValue.Should().Be(expected);
-            Input(control).Text.Should().Be(expected.ToString(CultureInfo.CurrentCulture));
+            await Assert.That(handled).IsTrue();
+            await Assert.That(control.NumericValue).IsEqualTo(expected);
+            await Assert.That(Input(control).Text).IsEqualTo(expected.ToString(CultureInfo.CurrentCulture));
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData(true, 45)]
-    [InlineData(false, 35)]
+    [Test]
+    [Arguments(true, 45)]
+    [Arguments(false, 35)]
     public async Task SpinnerButtons_PendingEdit_CommitsBeforeAdjusting(bool increase, int expected)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new NumericUpDown
@@ -179,15 +179,15 @@ public sealed class NumericUpDownTests
             ArrowButton(control, increase).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             // Assert
-            control.NumericValue.Should().Be(expected);
+            await Assert.That(control.NumericValue).IsEqualTo(expected);
             window.Close();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task CommitEdit_TwoWayBoundValue_PreservesBindingAndUpdatesSource()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var source = new NumericUpDown { NumericValue = 25 };
@@ -207,16 +207,16 @@ public sealed class NumericUpDownTests
             source.NumericValue = 60;
 
             // Assert
-            sourceAfterCommit.Should().Be(42);
-            control.NumericValue.Should().Be(60);
-            Input(control).Text.Should().Be("60");
+            await Assert.That(sourceAfterCommit).IsEqualTo(42);
+            await Assert.That(control.NumericValue).IsEqualTo(60);
+            await Assert.That(Input(control).Text).IsEqualTo("60");
         });
     }
 
-    [Fact]
+    [Test]
     public async Task LostFocus_PendingEdit_CommitsValue()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new NumericUpDown { NumericValue = 25 };
@@ -228,22 +228,22 @@ public sealed class NumericUpDownTests
             other.Focus();
 
             // Assert
-            control.NumericValue.Should().Be(42);
+            await Assert.That(control.NumericValue).IsEqualTo(42);
             window.Close();
         });
     }
 
-    [Theory]
-    [InlineData("42")]
-    [InlineData("-42")]
-    [InlineData("4 2")]
-    [InlineData("12.5")]
-    [InlineData("abc")]
-    [InlineData("-")]
-    [InlineData(".")]
+    [Test]
+    [Arguments("42")]
+    [Arguments("-42")]
+    [Arguments("4 2")]
+    [Arguments("12.5")]
+    [Arguments("abc")]
+    [Arguments("-")]
+    [Arguments(".")]
     public async Task Typing_Text_IsNotFilteredAndLeavesValidationToCommit(string text)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new NumericUpDown { NumericValue = 25 };
@@ -255,17 +255,17 @@ public sealed class NumericUpDownTests
             window.KeyTextInput(text);
 
             // Assert
-            Input(control).Text.Should().Be(text);
-            HasError(control).Should().BeFalse();
-            control.NumericValue.Should().Be(25);
+            await Assert.That(Input(control).Text).IsEqualTo(text);
+            await Assert.That(await HasErrorAsync(control)).IsFalse();
+            await Assert.That(control.NumericValue).IsEqualTo(25);
             window.Close();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task MouseWheel_WithoutKeyboardFocus_DoesNotChangeValueOrConsumeScroll()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new NumericUpDown { NumericValue = 25 };
@@ -276,16 +276,16 @@ public sealed class NumericUpDownTests
             var handled = WheelOver(window, control);
 
             // Assert
-            control.NumericValue.Should().Be(25);
-            handled.Should().BeFalse();
+            await Assert.That(control.NumericValue).IsEqualTo(25);
+            await Assert.That(handled).IsFalse();
             window.Close();
         });
     }
 
-    [Fact]
+    [Test]
     public async Task MouseWheel_WithKeyboardFocus_AdjustsByTheIncrement()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var control = new NumericUpDown
@@ -300,7 +300,7 @@ public sealed class NumericUpDownTests
             WheelOver(window, control);
 
             // Assert
-            control.NumericValue.Should().Be(30);
+            await Assert.That(control.NumericValue).IsEqualTo(30);
             window.Close();
         });
     }

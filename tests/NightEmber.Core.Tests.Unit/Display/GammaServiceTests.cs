@@ -1,12 +1,13 @@
 using NightEmber.Core.Display;
 using NightEmber.Tests.Shared;
+using TUnit.Assertions.Enums;
 
 namespace NightEmber.Core.Tests.Unit.Display;
 
-public sealed class GammaServiceTests
+internal sealed class GammaServiceTests
 {
-    [Fact]
-    public void Apply_AllDisplays_UsesIndependentHandlesAndExpectedRamp()
+    [Test]
+    public async Task Apply_AllDisplays_UsesIndependentHandlesAndExpectedRamp()
     {
         // Arrange
         var devices = new FakeDevices();
@@ -18,13 +19,13 @@ public sealed class GammaServiceTests
         var result = service.Apply(3400, 80);
 
         // Assert
-        result.Should().BeTrue();
-        devices.Writes.Select(static write => write.Handle).Should().Equal(1, 2);
-        devices.Writes.Should().AllSatisfy(write => write.Ramp.Should().Equal(expected));
+        await Assert.That(result).IsTrue();
+        await Assert.That(devices.Writes.Select(static write => write.Handle)).IsEquivalentTo(new List<nint> { 1, 2 }, CollectionOrdering.Matching);
+        await Assert.That(devices.Writes.Select(static write => write.Ramp)).All().Satisfy(ramp => ramp.IsEquivalentTo(expected, CollectionOrdering.Matching));
     }
 
-    [Fact]
-    public void Apply_TransientWriteFailure_RetriesWithoutReopening()
+    [Test]
+    public async Task Apply_TransientWriteFailure_RetriesWithoutReopening()
     {
         // Arrange
         var devices = new FakeDevices();
@@ -35,16 +36,16 @@ public sealed class GammaServiceTests
         var applied = service.Apply(3400, 80);
 
         // Assert
-        applied.Should().BeTrue();
-        devices.Writes.Select(static write => write.Handle).Should().Equal(1, 1, 2);
-        devices.OpenCount.Should().Be(2);
-        devices.Closed.Should().BeEmpty();
+        await Assert.That(applied).IsTrue();
+        await Assert.That(devices.Writes.Select(static write => write.Handle)).IsEquivalentTo(new List<nint> { 1, 1, 2 }, CollectionOrdering.Matching);
+        await Assert.That(devices.OpenCount).IsEqualTo(2);
+        await Assert.That(devices.Closed).IsEmpty();
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Apply_PersistentPartialFailure_ReopensAndAttemptsEveryDisplay(bool retrySucceeds)
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Apply_PersistentPartialFailure_ReopensAndAttemptsEveryDisplay(bool retrySucceeds)
     {
         // Arrange
         var devices = new FakeDevices();
@@ -59,15 +60,15 @@ public sealed class GammaServiceTests
         var applied = service.Apply(3400, 80);
 
         // Assert
-        applied.Should().Be(retrySucceeds);
-        devices.Closed.Should().Equal(1, 2);
-        devices.OpenCount.Should().Be(4);
-        devices.Writes.Should().Contain(static write => write.Handle == 2);
-        devices.Writes.Should().Contain(static write => write.Handle == 4);
+        await Assert.That(applied).IsEqualTo(retrySucceeds);
+        await Assert.That(devices.Closed).IsEquivalentTo(new List<nint> { 1, 2 }, CollectionOrdering.Matching);
+        await Assert.That(devices.OpenCount).IsEqualTo(4);
+        await Assert.That(devices.Writes).Contains(static write => write.Handle == 2);
+        await Assert.That(devices.Writes).Contains(static write => write.Handle == 4);
     }
 
-    [Fact]
-    public void Apply_FailedReplacement_RepairUsesLastSuccessfulState()
+    [Test]
+    public async Task Apply_FailedReplacement_RepairUsesLastSuccessfulState()
     {
         // Arrange
         var devices = new FakeDevices();
@@ -86,13 +87,13 @@ public sealed class GammaServiceTests
         service.RepairDrift();
 
         // Assert
-        initialApplied.Should().BeTrue();
-        replacementApplied.Should().BeFalse();
-        devices.Writes.TakeLast(2).Should().AllSatisfy(write => write.Ramp.Should().Equal(expected));
+        await Assert.That(initialApplied).IsTrue();
+        await Assert.That(replacementApplied).IsFalse();
+        await Assert.That(devices.Writes.TakeLast(2).Select(static write => write.Ramp)).All().Satisfy(ramp => ramp.IsEquivalentTo(expected, CollectionOrdering.Matching));
     }
 
-    [Fact]
-    public void RepairDrift_NoSuccessfulRamp_DoesNotReadOrOpenDisplays()
+    [Test]
+    public async Task RepairDrift_NoSuccessfulRamp_DoesNotReadOrOpenDisplays()
     {
         // Arrange
         var devices = new FakeDevices();
@@ -104,13 +105,13 @@ public sealed class GammaServiceTests
         service.RepairDrift();
 
         // Assert
-        devices.ReadHandles.Should().BeEmpty();
-        devices.Writes.Should().BeEmpty();
-        devices.OpenCount.Should().Be(2);
+        await Assert.That(devices.ReadHandles).IsEmpty();
+        await Assert.That(devices.Writes).IsEmpty();
+        await Assert.That(devices.OpenCount).IsEqualTo(2);
     }
 
-    [Fact]
-    public void RepairDrift_FailedInitialApply_DoesNotRememberRejectedRamp()
+    [Test]
+    public async Task RepairDrift_FailedInitialApply_DoesNotRememberRejectedRamp()
     {
         // Arrange
         var devices = new FakeDevices();
@@ -126,14 +127,14 @@ public sealed class GammaServiceTests
         service.RepairDrift();
 
         // Assert
-        initialApplied.Should().BeFalse();
-        devices.ReadHandles.Should().BeEmpty();
+        await Assert.That(initialApplied).IsFalse();
+        await Assert.That(devices.ReadHandles).IsEmpty();
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void RepairDrift_ReadFailureOrWithinTolerance_DoesNotWrite(bool readSucceeds)
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task RepairDrift_ReadFailureOrWithinTolerance_DoesNotWrite(bool readSucceeds)
     {
         // Arrange
         var devices = new FakeDevices();
@@ -148,13 +149,13 @@ public sealed class GammaServiceTests
         service.RepairDrift();
 
         // Assert
-        initialApplied.Should().BeTrue();
-        devices.ReadHandles.Should().Equal(1, 2);
-        devices.Writes.Should().BeEmpty();
+        await Assert.That(initialApplied).IsTrue();
+        await Assert.That(devices.ReadHandles).IsEquivalentTo(new List<nint> { 1, 2 }, CollectionOrdering.Matching);
+        await Assert.That(devices.Writes).IsEmpty();
     }
 
-    [Fact]
-    public void RepairDrift_LaterDisplayDrift_ReappliesAllDisplaysOnce()
+    [Test]
+    public async Task RepairDrift_LaterDisplayDrift_ReappliesAllDisplaysOnce()
     {
         // Arrange
         var devices = new FakeDevices();
@@ -168,13 +169,13 @@ public sealed class GammaServiceTests
         service.RepairDrift();
 
         // Assert
-        initialApplied.Should().BeTrue();
-        devices.ReadHandles.Should().Equal(1, 2);
-        devices.Writes.Select(static write => write.Handle).Should().Equal(1, 2);
+        await Assert.That(initialApplied).IsTrue();
+        await Assert.That(devices.ReadHandles).IsEquivalentTo(new List<nint> { 1, 2 }, CollectionOrdering.Matching);
+        await Assert.That(devices.Writes.Select(static write => write.Handle)).IsEquivalentTo(new List<nint> { 1, 2 }, CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void RepairDrift_DriftedAndReapplyRejected_ReturnsFalse()
+    [Test]
+    public async Task RepairDrift_DriftedAndReapplyRejected_ReturnsFalse()
     {
         // Arrange
         var devices = new FakeDevices();
@@ -190,11 +191,11 @@ public sealed class GammaServiceTests
         var repaired = service.RepairDrift();
 
         // Assert
-        repaired.Should().BeFalse();
+        await Assert.That(repaired).IsFalse();
     }
 
-    [Fact]
-    public void RepairDrift_ReopenFailsAfterRejectedReapply_ThrowsThenApplyRecovers()
+    [Test]
+    public async Task RepairDrift_ReopenFailsAfterRejectedReapply_ThrowsThenApplyRecovers()
     {
         // Arrange
         var devices = new FakeDevices();
@@ -210,20 +211,20 @@ public sealed class GammaServiceTests
         devices.OpenResults.Enqueue(0);
 
         // Act
-        var thrown = Record.Exception(() => service.RepairDrift());
+        await Assert.That(() => service.RepairDrift()).ThrowsExactly<System.ComponentModel.Win32Exception>();
+
         var emptyRepair = service.RepairDrift();
         var applied = service.Apply(3400, 80);
 
         // Assert
-        thrown.Should().BeOfType<System.ComponentModel.Win32Exception>();
-        emptyRepair.Should().BeTrue();
-        applied.Should().BeTrue();
+        await Assert.That(emptyRepair).IsTrue();
+        await Assert.That(applied).IsTrue();
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Reset_IdentityRamp_OnlySuccessfulResetChangesRememberedState(bool succeeds)
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Reset_IdentityRamp_OnlySuccessfulResetChangesRememberedState(bool succeeds)
     {
         // Arrange
         var devices = new FakeDevices();
@@ -248,16 +249,16 @@ public sealed class GammaServiceTests
         service.RepairDrift();
 
         // Assert
-        initialApplied.Should().BeTrue();
-        reset.Should().Be(succeeds);
-        resetWrites.Should().AllSatisfy(write => write.Ramp.Should().Equal(identity));
-        devices.OpenCount.Should().Be(2);
-        devices.Writes.Should().AllSatisfy(write => write.Ramp.Should().Equal(expectedRepair));
-        devices.Writes.Should().HaveCount(2);
+        await Assert.That(initialApplied).IsTrue();
+        await Assert.That(reset).IsEqualTo(succeeds);
+        await Assert.That(resetWrites.Select(static write => write.Ramp)).All().Satisfy(ramp => ramp.IsEquivalentTo(identity, CollectionOrdering.Matching));
+        await Assert.That(devices.OpenCount).IsEqualTo(2);
+        await Assert.That(devices.Writes.Select(static write => write.Ramp)).All().Satisfy(ramp => ramp.IsEquivalentTo(expectedRepair, CollectionOrdering.Matching));
+        await Assert.That(devices.Writes).Count().IsEqualTo(2);
     }
 
-    [Fact]
-    public void OpenDisplays_UnusableDisplay_IsSkippedAndExistingHandlesAreClosed()
+    [Test]
+    public async Task OpenDisplays_UnusableDisplay_IsSkippedAndExistingHandlesAreClosed()
     {
         // Arrange
         var devices = new FakeDevices();
@@ -271,13 +272,14 @@ public sealed class GammaServiceTests
         var reset = service.Reset();
 
         // Assert
-        reset.Should().BeTrue();
-        devices.Closed.Should().Equal(1, 2);
-        devices.Writes.Should().ContainSingle().Which.Handle.Should().Be(20);
+        await Assert.That(reset).IsTrue();
+        await Assert.That(devices.Closed).IsEquivalentTo(new List<nint> { 1, 2 }, CollectionOrdering.Matching);
+        var onlyWrite = await Assert.That(devices.Writes).HasSingleItem();
+        await Assert.That(onlyWrite.Handle).IsEqualTo(20);
     }
 
-    [Fact]
-    public void OpenDisplays_NoUsableDisplay_ReportsNativeError()
+    [Test]
+    public async Task OpenDisplays_NoUsableDisplay_ReportsNativeError()
     {
         // Arrange
         var devices = new FakeDevices();
@@ -289,11 +291,12 @@ public sealed class GammaServiceTests
         var open = service.OpenDisplays;
 
         // Assert
-        open.Should().Throw<System.ComponentModel.Win32Exception>().Which.NativeErrorCode.Should().Be(5);
+        var exception = await Assert.That(open).Throws<System.ComponentModel.Win32Exception>();
+        await Assert.That(exception!.NativeErrorCode).IsEqualTo(5);
     }
 
-    [Fact]
-    public void ResetAllDisplays_OpensIndependently_WritesIdentityTwiceAndClosesHandles()
+    [Test]
+    public async Task ResetAllDisplays_OpensIndependently_WritesIdentityTwiceAndClosesHandles()
     {
         // Arrange
         var devices = new FakeDevices { Names = ["unavailable", "first", "second"] };
@@ -307,14 +310,14 @@ public sealed class GammaServiceTests
         var restored = GammaService.ResetAllDisplays(devices);
 
         // Assert
-        restored.Should().BeTrue();
-        devices.Writes.Select(static write => write.Handle).Should().Equal(10, 10, 20, 20);
-        devices.Writes.Should().AllSatisfy(write => write.Ramp.Should().Equal(identity));
-        devices.Closed.Should().Equal(10, 20);
+        await Assert.That(restored).IsTrue();
+        await Assert.That(devices.Writes.Select(static write => write.Handle)).IsEquivalentTo(new List<nint> { 10, 10, 20, 20 }, CollectionOrdering.Matching);
+        await Assert.That(devices.Writes.Select(static write => write.Ramp)).All().Satisfy(ramp => ramp.IsEquivalentTo(identity, CollectionOrdering.Matching));
+        await Assert.That(devices.Closed).IsEquivalentTo(new List<nint> { 10, 20 }, CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void ResetAllDisplays_BothWritesRejected_ReportsFailure()
+    [Test]
+    public async Task ResetAllDisplays_BothWritesRejected_ReportsFailure()
     {
         // Arrange
         var devices = new FakeDevices { Names = ["first", "second"] };
@@ -329,12 +332,12 @@ public sealed class GammaServiceTests
         var restored = GammaService.ResetAllDisplays(devices);
 
         // Assert
-        restored.Should().BeFalse();
-        devices.Closed.Should().Equal(10, 20);
+        await Assert.That(restored).IsFalse();
+        await Assert.That(devices.Closed).IsEquivalentTo(new List<nint> { 10, 20 }, CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void ResetAllDisplays_WriteThrows_ClosesHandleAndPropagates()
+    [Test]
+    public async Task ResetAllDisplays_WriteThrows_ClosesHandleAndPropagates()
     {
         // Arrange
         var devices = new FakeDevices { WriteException = new IOException("write failed") };
@@ -343,12 +346,12 @@ public sealed class GammaServiceTests
         var reset = () => GammaService.ResetAllDisplays(devices);
 
         // Assert
-        reset.Should().Throw<IOException>().WithMessage("write failed");
-        devices.Closed.Should().Equal(1);
+        await Assert.That(reset).Throws<IOException>().WithMessage("write failed", StringComparison.OrdinalIgnoreCase);
+        await Assert.That(devices.Closed).IsEquivalentTo(new List<nint> { 1 });
     }
 
-    [Fact]
-    public void Dispose_RepeatedCalls_ClosesHandlesOnceAndRejectsFurtherUse()
+    [Test]
+    public async Task Dispose_RepeatedCalls_ClosesHandlesOnceAndRejectsFurtherUse()
     {
         // Arrange
         var devices = new FakeDevices();
@@ -366,27 +369,27 @@ public sealed class GammaServiceTests
 #pragma warning restore IDISP016, IDISP017
 
         // Assert
-        devices.Closed.Should().Equal(1, 2);
+        await Assert.That(devices.Closed).IsEquivalentTo(new List<nint> { 1, 2 }, CollectionOrdering.Matching);
         foreach (var operation in operations)
         {
-            operation.Should().Throw<ObjectDisposedException>();
+            await Assert.That(operation).Throws<ObjectDisposedException>();
         }
     }
 
-    [Theory]
-    [InlineData(30000, 30000, false)]
-    [InlineData(30000, 29745, false)]
-    [InlineData(30000, 29744, false)]
-    [InlineData(30000, 29743, true)]
-    [InlineData(30000, 30255, false)]
-    [InlineData(30000, 30256, false)]
-    [InlineData(30000, 30257, true)]
-    public void HasDrifted_ExpectedAndActualBlueValues_UsesExclusiveThreshold(int expected, int actual, bool hasDrifted)
+    [Test]
+    [Arguments(30000, 30000, false)]
+    [Arguments(30000, 29745, false)]
+    [Arguments(30000, 29744, false)]
+    [Arguments(30000, 29743, true)]
+    [Arguments(30000, 30255, false)]
+    [Arguments(30000, 30256, false)]
+    [Arguments(30000, 30257, true)]
+    public async Task HasDrifted_ExpectedAndActualBlueValues_UsesExclusiveThreshold(int expected, int actual, bool hasDrifted)
     {
         // Act
         var result = GammaService.HasDrifted((ushort)expected, (ushort)actual);
 
         // Assert
-        result.Should().Be(hasDrifted);
+        await Assert.That(result).IsEqualTo(hasDrifted);
     }
 }

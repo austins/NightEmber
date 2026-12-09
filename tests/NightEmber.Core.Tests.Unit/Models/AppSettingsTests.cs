@@ -2,19 +2,17 @@ using NightEmber.Core.Models;
 
 namespace NightEmber.Core.Tests.Unit.Models;
 
-public sealed class AppSettingsTests
+internal sealed class AppSettingsTests
 {
-    [Fact]
-    public void Default_WhenAccessed_ReturnsSafeDefaultsAndASeparateInstance()
+    [Test]
+    public async Task Default_WhenAccessed_ReturnsSafeDefaultsAndASeparateInstance()
     {
         // Act
         var first = AppSettings.Default;
         var second = AppSettings.Default;
 
         // Assert
-        first
-        .Should()
-        .BeEquivalentTo(
+        await Assert.That(first).IsEquivalentTo(
             new AppSettings
             {
                 Temperature = 3400,
@@ -25,11 +23,11 @@ public sealed class AppSettingsTests
                 FadeMs = 300,
             });
 
-        first.Should().NotBeSameAs(second);
+        await Assert.That(first).IsNotSameReferenceAs(second);
     }
 
-    [Fact]
-    public void Clone_PopulatedSettings_CopiesEveryValueToASeparateInstance()
+    [Test]
+    public async Task Clone_PopulatedSettings_CopiesEveryValueToASeparateInstance()
     {
         // Arrange
         var settings = new AppSettings
@@ -46,14 +44,14 @@ public sealed class AppSettingsTests
         var clone = settings.Clone();
 
         // Assert
-        clone.Should().BeEquivalentTo(settings);
-        clone.Should().NotBeSameAs(settings);
+        await Assert.That(clone).IsEquivalentTo(settings);
+        await Assert.That(clone).IsNotSameReferenceAs(settings);
     }
 
-    [Theory]
-    [InlineData(1900, 50, 0)]
-    [InlineData(6500, 100, 5000)]
-    public void Normalize_BoundaryValues_PreservesValues(int temperature, int brightness, int fadeMs)
+    [Test]
+    [Arguments(1900, 50, 0)]
+    [Arguments(6500, 100, 5000)]
+    public async Task Normalize_BoundaryValues_PreservesValues(int temperature, int brightness, int fadeMs)
     {
         // Arrange
         var settings = new AppSettings
@@ -70,14 +68,14 @@ public sealed class AppSettingsTests
         var normalized = settings.Normalize();
 
         // Assert
-        normalized.Should().BeEquivalentTo(settings);
+        await Assert.That(normalized).IsEquivalentTo(settings);
     }
 
-    [Theory]
-    [InlineData(1200)]
-    [InlineData(1500)]
-    [InlineData(1899)]
-    public void Normalize_LegacyLowTemperature_RaisesToMinimum(int temperature)
+    [Test]
+    [Arguments(1200)]
+    [Arguments(1500)]
+    [Arguments(1899)]
+    public async Task Normalize_LegacyLowTemperature_RaisesToMinimum(int temperature)
     {
         // Arrange
         var settings = new AppSettings { Temperature = temperature };
@@ -86,15 +84,15 @@ public sealed class AppSettingsTests
         var normalized = settings.Normalize();
 
         // Assert
-        normalized.Temperature.Should().Be(AppSettings.MinimumTemperature);
+        await Assert.That(normalized.Temperature).IsEqualTo(AppSettings.MinimumTemperature);
     }
 
-    [Theory]
-    [InlineData(1199, 49, -1)]
-    [InlineData(6501, 101, 5001)]
-    [InlineData(int.MinValue, int.MinValue, int.MinValue)]
-    [InlineData(int.MaxValue, int.MaxValue, int.MaxValue)]
-    public void Normalize_OutOfRangeNumericValues_UsesDefaults(int temperature, int brightness, int fadeMs)
+    [Test]
+    [Arguments(1199, 49, -1)]
+    [Arguments(6501, 101, 5001)]
+    [Arguments(int.MinValue, int.MinValue, int.MinValue)]
+    [Arguments(int.MaxValue, int.MaxValue, int.MaxValue)]
+    public async Task Normalize_OutOfRangeNumericValues_UsesDefaults(int temperature, int brightness, int fadeMs)
     {
         // Arrange
         var settings = new AppSettings
@@ -108,13 +106,13 @@ public sealed class AppSettingsTests
         var normalized = settings.Normalize();
 
         // Assert
-        normalized.Temperature.Should().Be(3400);
-        normalized.Brightness.Should().Be(100);
-        normalized.FadeMs.Should().Be(300);
+        await Assert.That(normalized.Temperature).IsEqualTo(3400);
+        await Assert.That(normalized.Brightness).IsEqualTo(100);
+        await Assert.That(normalized.FadeMs).IsEqualTo(300);
     }
 
-    [Fact]
-    public void Normalize_InvalidModeAndTimes_UsesDefaults()
+    [Test]
+    public async Task Normalize_InvalidModeAndTimes_UsesDefaults()
     {
         // Arrange
         var settings = new AppSettings
@@ -128,52 +126,52 @@ public sealed class AppSettingsTests
         var normalized = settings.Normalize();
 
         // Assert
-        normalized.Mode.Should().Be(ScheduleMode.Sunset);
-        normalized.CustomOn.Should().Be("21:00");
-        normalized.CustomOff.Should().Be("07:00");
+        await Assert.That(normalized.Mode).IsEqualTo(ScheduleMode.Sunset);
+        await Assert.That(normalized.CustomOn).IsEqualTo("21:00");
+        await Assert.That(normalized.CustomOff).IsEqualTo("07:00");
     }
 
-    [Theory]
-    [InlineData("00:00", 0, 0)]
-    [InlineData("07:05", 7, 5)]
-    [InlineData("12:30", 12, 30)]
-    [InlineData("23:59", 23, 59)]
-    public void TryParseTime_ValidPortableTime_ReturnsTime(string value, int hours, int minutes)
+    [Test]
+    [Arguments("00:00", 0, 0)]
+    [Arguments("07:05", 7, 5)]
+    [Arguments("12:30", 12, 30)]
+    [Arguments("23:59", 23, 59)]
+    public async Task TryParseTime_ValidPortableTime_ReturnsTime(string value, int hours, int minutes)
     {
         // Act
         var parsed = AppSettings.TryParseTime(value, out var result);
 
         // Assert
-        parsed.Should().BeTrue();
-        result.Should().Be(new TimeSpan(hours, minutes, 0));
+        await Assert.That(parsed).IsTrue();
+        await Assert.That(result).IsEqualTo(new TimeSpan(hours, minutes, 0));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("7:00")]
-    [InlineData("24:00")]
-    [InlineData("12:60")]
-    [InlineData("00:00:00")]
-    [InlineData(" 07:00")]
-    [InlineData("07:00 ")]
-    public void TryParseTime_InvalidPortableTime_ReturnsFalse(string? value)
+    [Test]
+    [Arguments(null)]
+    [Arguments("")]
+    [Arguments("7:00")]
+    [Arguments("24:00")]
+    [Arguments("12:60")]
+    [Arguments("00:00:00")]
+    [Arguments(" 07:00")]
+    [Arguments("07:00 ")]
+    public async Task TryParseTime_InvalidPortableTime_ReturnsFalse(string? value)
     {
         // Act
         var parsed = AppSettings.TryParseTime(value, out var result);
 
         // Assert
-        parsed.Should().BeFalse();
-        result.Should().Be(TimeSpan.Zero);
+        await Assert.That(parsed).IsFalse();
+        await Assert.That(result).IsEqualTo(TimeSpan.Zero);
     }
 
-    [Theory]
-    [InlineData(0, 0, "00:00")]
-    [InlineData(7, 5, "07:05")]
-    [InlineData(23, 59, "23:59")]
-    [InlineData(24, 0, "00:00")]
-    [InlineData(-1, 0, "23:00")]
-    public void FormatTime_TimeSpan_FormatsAndWrapsTimeOfDay(int hours, int minutes, string expected)
+    [Test]
+    [Arguments(0, 0, "00:00")]
+    [Arguments(7, 5, "07:05")]
+    [Arguments(23, 59, "23:59")]
+    [Arguments(24, 0, "00:00")]
+    [Arguments(-1, 0, "23:00")]
+    public async Task FormatTime_TimeSpan_FormatsAndWrapsTimeOfDay(int hours, int minutes, string expected)
     {
         // Arrange
         var time = TimeSpan.FromHours(hours) + TimeSpan.FromMinutes(minutes);
@@ -182,6 +180,6 @@ public sealed class AppSettingsTests
         var result = AppSettings.FormatTime(time);
 
         // Assert
-        result.Should().Be(expected);
+        await Assert.That(result).IsEqualTo(expected);
     }
 }

@@ -4,18 +4,18 @@ using System.Globalization;
 
 namespace NightEmber.Tests.Unit.TrayIcon;
 
-public sealed class TrayTooltipTests
+internal sealed class TrayTooltipTests
 {
     private static readonly DateTime NextChange = new(2026, 9, 5, 7, 0, 0, DateTimeKind.Local);
 
-    [Theory]
-    [InlineData(true, (int)ScheduleMode.Sunset, true, "Night Ember on - 3400K\nSun schedule: off 07:00")]
-    [InlineData(false, (int)ScheduleMode.Sunset, true, "Night Ember off\nSun schedule: on 07:00")]
-    [InlineData(true, (int)ScheduleMode.Sunset, false, "Night Ember on - 3400K\nSunset to sunrise")]
-    [InlineData(true, (int)ScheduleMode.Custom, true, "Night Ember on - 3400K\nSet hours: off 07:00")]
-    [InlineData(false, (int)ScheduleMode.Custom, false, "Night Ember off\nSet hours")]
-    [InlineData(false, (int)ScheduleMode.Manual, false, "Night Ember off\nManual only")]
-    public void Format_Schedule_DescribesStateAndNextChange(
+    [Test]
+    [Arguments(true, (int)ScheduleMode.Sunset, true, "Night Ember on - 3400K\nSun schedule: off 07:00")]
+    [Arguments(false, (int)ScheduleMode.Sunset, true, "Night Ember off\nSun schedule: on 07:00")]
+    [Arguments(true, (int)ScheduleMode.Sunset, false, "Night Ember on - 3400K\nSunset to sunrise")]
+    [Arguments(true, (int)ScheduleMode.Custom, true, "Night Ember on - 3400K\nSet hours: off 07:00")]
+    [Arguments(false, (int)ScheduleMode.Custom, false, "Night Ember off\nSet hours")]
+    [Arguments(false, (int)ScheduleMode.Manual, false, "Night Ember off\nManual only")]
+    public async Task Format_Schedule_DescribesStateAndNextChange(
         bool isOn,
         int mode,
         bool hasNextChange,
@@ -31,13 +31,13 @@ public sealed class TrayTooltipTests
             CultureInfo.InvariantCulture);
 
         // Assert
-        result.Should().Be(expected);
+        await Assert.That(result).IsEqualTo(expected);
     }
 
-    [Theory]
-    [InlineData(true, "Night Ember on - 3400K\nManual until 07:00")]
-    [InlineData(false, "Night Ember on - 3400K\nManual")]
-    public void Format_ManualOverride_DescribesOverrideExpiry(bool hasNextChange, string expected)
+    [Test]
+    [Arguments(true, "Night Ember on - 3400K\nManual until 07:00")]
+    [Arguments(false, "Night Ember on - 3400K\nManual")]
+    public async Task Format_ManualOverride_DescribesOverrideExpiry(bool hasNextChange, string expected)
     {
         // Act
         var result = TrayTooltip.Format(
@@ -49,14 +49,14 @@ public sealed class TrayTooltipTests
             CultureInfo.InvariantCulture);
 
         // Assert
-        result.Should().Be(expected);
+        await Assert.That(result).IsEqualTo(expected);
     }
 
-    [Theory]
-    [InlineData(null, "Night Ember on - 3400K\nManual")]
-    [InlineData("", "Night Ember on - 3400K\nManual")]
-    [InlineData("Display error", "Night Ember on - 3400K\nManual\nDisplay error")]
-    public void Format_GammaError_AppendsErrorLineWhenPresent(string? gammaError, string expected)
+    [Test]
+    [Arguments(null, "Night Ember on - 3400K\nManual")]
+    [Arguments("", "Night Ember on - 3400K\nManual")]
+    [Arguments("Display error", "Night Ember on - 3400K\nManual\nDisplay error")]
+    public async Task Format_GammaError_AppendsErrorLineWhenPresent(string? gammaError, string expected)
     {
         // Act
         var result = TrayTooltip.Format(
@@ -69,6 +69,6 @@ public sealed class TrayTooltipTests
             gammaError);
 
         // Assert
-        result.Should().Be(expected);
+        await Assert.That(result).IsEqualTo(expected);
     }
 }

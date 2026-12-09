@@ -1,31 +1,33 @@
 using Avalonia.Controls;
 using NightEmber.TrayIcon;
+using TUnit.Assertions.Enums;
 
 namespace NightEmber.Tests.Unit.TrayIcon;
 
-public sealed class TrayIconServiceTests
+internal sealed class TrayIconServiceTests
 {
-    [Fact]
+    [Test]
     public async Task Constructor_CreatesMenuWithAccessKeysAndInitialTooltip()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Act
             using var service = new TrayIconService(() => { }, () => { }, () => { });
 
             // Assert
-            service.NotifyIcon.ToolTipText.Should().Be("Night Ember");
-            service.NotifyIcon.Icon.Should().NotBeNull();
-            service.NotifyIcon.Menu!.Items.Should().HaveCount(5);
-            service.NotifyIcon.Menu.Items.Select(item => item is NativeMenuItemSeparator ? "-" : ((NativeMenuItem)item).Header)
-                .Should().Equal("_Turn on now", "-", "_Settings...", "-", "E_xit");
+            await Assert.That(service.NotifyIcon.ToolTipText).IsEqualTo("Night Ember");
+            await Assert.That(service.NotifyIcon.Icon).IsNotNull();
+            await Assert.That(service.NotifyIcon.Menu!.Items).Count().IsEqualTo(5);
+            var headers = service.NotifyIcon.Menu.Items.Select(item => item is NativeMenuItemSeparator ? "-" : ((NativeMenuItem)item).Header);
+            string?[] expected = ["_Turn on now", "-", "_Settings...", "-", "E_xit"];
+            await Assert.That(headers).IsEquivalentTo(expected, CollectionOrdering.Matching);
         });
     }
 
-    [Fact]
+    [Test]
     public async Task MenuItems_Clicked_InvokeTheMatchingActions()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var calls = new List<string>();
@@ -43,16 +45,16 @@ public sealed class TrayIconServiceTests
 #pragma warning restore CS0618
 
             // Assert
-            calls.Should().Equal("toggle", "settings", "exit");
+            await Assert.That(calls).IsEquivalentTo(["toggle", "settings", "exit"], CollectionOrdering.Matching);
         });
     }
 
-    [Theory]
-    [InlineData(true, "_Turn off now")]
-    [InlineData(false, "_Turn on now")]
+    [Test]
+    [Arguments(true, "_Turn off now")]
+    [Arguments(false, "_Turn on now")]
     public async Task Update_State_SwapsIconToggleCaptionAndTooltip(bool isOn, string caption)
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             using var service = new TrayIconService(() => { }, () => { }, () => { });
@@ -64,17 +66,17 @@ public sealed class TrayIconServiceTests
             service.Update(isOn, "State");
 
             // Assert
-            onIcon.Should().NotBeSameAs(initialIcon);
-            service.NotifyIcon.ToolTipText.Should().Be("State");
-            ((NativeMenuItem)service.NotifyIcon.Menu!.Items[0]).Header.Should().Be(caption);
-            (service.NotifyIcon.Icon == onIcon).Should().Be(isOn);
+            await Assert.That(onIcon).IsNotSameReferenceAs(initialIcon);
+            await Assert.That(service.NotifyIcon.ToolTipText).IsEqualTo("State");
+            await Assert.That(((NativeMenuItem)service.NotifyIcon.Menu!.Items[0]).Header).IsEqualTo(caption);
+            await Assert.That(service.NotifyIcon.Icon == onIcon).IsEqualTo(isOn);
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Update_UnchangedState_KeepsTheCurrentIconAndTooltip()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             using var service = new TrayIconService(() => { }, () => { }, () => { });
@@ -85,15 +87,15 @@ public sealed class TrayIconServiceTests
             service.Update(true, "Same");
 
             // Assert
-            service.NotifyIcon.Icon.Should().BeSameAs(icon);
-            service.NotifyIcon.ToolTipText.Should().Be("Same");
+            await Assert.That(service.NotifyIcon.Icon).IsSameReferenceAs(icon);
+            await Assert.That(service.NotifyIcon.ToolTipText).IsEqualTo("Same");
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Update_LongTooltip_IsTrimmedToTheShellLimit()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             using var service = new TrayIconService(() => { }, () => { }, () => { });
@@ -102,43 +104,41 @@ public sealed class TrayIconServiceTests
             service.Update(true, new string('a', 200));
 
             // Assert
-            service.NotifyIcon.ToolTipText.Should().HaveLength(127);
+            await Assert.That(service.NotifyIcon.ToolTipText).Length().IsEqualTo(127);
         });
     }
 
-    [Fact]
+    [Test]
     public async Task Dispose_RepeatedDisposal_IsIdempotentAndRejectsFurtherUpdates()
     {
-        await AvaloniaTestHelper.RunAsync(() =>
+        await AvaloniaTestHelper.RunAsync(async () =>
         {
             // Arrange
             var service = new TrayIconService(() => { }, () => { }, () => { });
 
             // Act
             service.Dispose();
-            var second = Record.Exception(service.Dispose);
-            var update = Record.Exception(() => service.Update(true, "After"));
 
             // Assert
-            second.Should().BeNull();
-            update.Should().BeOfType<ObjectDisposedException>();
+            await Assert.That(service.Dispose).ThrowsNothing();
+            await Assert.That(() => service.Update(true, "After")).ThrowsExactly<ObjectDisposedException>();
         });
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("Night Ember off")]
-    public void TrimTooltip_ShortText_ReturnsOriginalText(string tooltip)
+    [Test]
+    [Arguments("")]
+    [Arguments("Night Ember off")]
+    public async Task TrimTooltip_ShortText_ReturnsOriginalText(string tooltip)
     {
         // Act
         var result = TrayIconService.TrimTooltip(tooltip);
 
         // Assert
-        result.Should().Be(tooltip);
+        await Assert.That(result).IsEqualTo(tooltip);
     }
 
-    [Fact]
-    public void TrimTooltip_LongText_TrimsToShellLimit()
+    [Test]
+    public async Task TrimTooltip_LongText_TrimsToShellLimit()
     {
         // Arrange
         var tooltip = new string('a', 200);
@@ -147,11 +147,11 @@ public sealed class TrayIconServiceTests
         var result = TrayIconService.TrimTooltip(tooltip);
 
         // Assert
-        result.Should().HaveLength(127);
+        await Assert.That(result).Length().IsEqualTo(127);
     }
 
-    [Fact]
-    public void TrimTooltip_SurrogatePairAtLimit_DoesNotSplitThePair()
+    [Test]
+    public async Task TrimTooltip_SurrogatePairAtLimit_DoesNotSplitThePair()
     {
         // Arrange
         var tooltip = new string('a', 126) + "\U0001F319" + new string('b', 20);
@@ -160,12 +160,12 @@ public sealed class TrayIconServiceTests
         var result = TrayIconService.TrimTooltip(tooltip);
 
         // Assert
-        result.Should().HaveLength(126);
-        char.IsSurrogate(result[^1]).Should().BeFalse();
+        await Assert.That(result).Length().IsEqualTo(126);
+        await Assert.That(char.IsSurrogate(result[^1])).IsFalse();
     }
 
-    [Fact]
-    public void TrimTooltip_SurrogatePairFitsAtLimit_KeepsThePair()
+    [Test]
+    public async Task TrimTooltip_SurrogatePairFitsAtLimit_KeepsThePair()
     {
         // Arrange
         var tooltip = new string('a', 125) + "\U0001F319" + "extra";
@@ -174,6 +174,6 @@ public sealed class TrayIconServiceTests
         var result = TrayIconService.TrimTooltip(tooltip);
 
         // Assert
-        result.Should().Be(new string('a', 125) + "\U0001F319");
+        await Assert.That(result).IsEqualTo(new string('a', 125) + "\U0001F319");
     }
 }

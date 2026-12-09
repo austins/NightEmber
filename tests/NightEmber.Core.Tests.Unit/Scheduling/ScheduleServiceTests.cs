@@ -3,38 +3,38 @@ using NightEmber.Core.Scheduling;
 
 namespace NightEmber.Core.Tests.Unit.Scheduling;
 
-public sealed class ScheduleServiceTests
+internal sealed class ScheduleServiceTests
 {
     private static readonly SolarLocation Equator = new(0, 0, "Test");
 
-    [Fact]
-    public void ResolveOverride_FirstObservation_PreservesManualOverride()
+    [Test]
+    public async Task ResolveOverride_FirstObservation_PreservesManualOverride()
     {
         // Act
         var result = ScheduleService.ResolveOverride(true, null, false);
 
         // Assert
-        result.DesiredState.Should().BeTrue();
-        result.ManualOverride.Should().BeTrue();
+        await Assert.That(result.DesiredState).IsTrue();
+        await Assert.That(result.ManualOverride).IsTrue();
     }
 
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    public void ResolveOverride_UnchangedSchedule_PreservesManualOverride(bool manualOverride, bool scheduledState)
+    [Test]
+    [Arguments(false, false)]
+    [Arguments(true, true)]
+    public async Task ResolveOverride_UnchangedSchedule_PreservesManualOverride(bool manualOverride, bool scheduledState)
     {
         // Act
         var result = ScheduleService.ResolveOverride(manualOverride, scheduledState, scheduledState);
 
         // Assert
-        result.DesiredState.Should().Be(manualOverride);
-        result.ManualOverride.Should().Be(manualOverride);
+        await Assert.That(result.DesiredState).IsEqualTo(manualOverride);
+        await Assert.That(result.ManualOverride).IsEqualTo(manualOverride);
     }
 
-    [Theory]
-    [InlineData(false, false, true)]
-    [InlineData(true, true, false)]
-    public void ResolveOverride_ScheduleBoundary_ExpiresManualOverride(
+    [Test]
+    [Arguments(false, false, true)]
+    [Arguments(true, true, false)]
+    public async Task ResolveOverride_ScheduleBoundary_ExpiresManualOverride(
         bool manualOverride,
         bool previousScheduledState,
         bool scheduledState)
@@ -43,25 +43,25 @@ public sealed class ScheduleServiceTests
         var result = ScheduleService.ResolveOverride(manualOverride, previousScheduledState, scheduledState);
 
         // Assert
-        result.DesiredState.Should().Be(scheduledState);
-        result.ManualOverride.Should().BeNull();
+        await Assert.That(result.DesiredState).IsEqualTo(scheduledState);
+        await Assert.That(result.ManualOverride).IsNull();
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ResolveOverride_NoManualOverride_FollowsSchedule(bool scheduledState)
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ResolveOverride_NoManualOverride_FollowsSchedule(bool scheduledState)
     {
         // Act
         var result = ScheduleService.ResolveOverride(null, !scheduledState, scheduledState);
 
         // Assert
-        result.DesiredState.Should().Be(scheduledState);
-        result.ManualOverride.Should().BeNull();
+        await Assert.That(result.DesiredState).IsEqualTo(scheduledState);
+        await Assert.That(result.ManualOverride).IsNull();
     }
 
-    [Fact]
-    public void ShouldBeOn_ManualMode_IsAlwaysOff()
+    [Test]
+    public async Task ShouldBeOn_ManualMode_IsAlwaysOff()
     {
         // Arrange
         var settings = new AppSettings { Mode = ScheduleMode.Manual };
@@ -72,12 +72,12 @@ public sealed class ScheduleServiceTests
         var nextChange = ScheduleService.GetNextChange(settings, now);
 
         // Assert
-        isOn.Should().BeFalse();
-        nextChange.Should().BeNull();
+        await Assert.That(isOn).IsFalse();
+        await Assert.That(nextChange).IsNull();
     }
 
-    [Fact]
-    public void ScheduleMethods_UnknownMode_HasNoSchedule()
+    [Test]
+    public async Task ScheduleMethods_UnknownMode_HasNoSchedule()
     {
         // Arrange
         var settings = new AppSettings { Mode = (ScheduleMode)999 };
@@ -88,19 +88,19 @@ public sealed class ScheduleServiceTests
         var nextChange = ScheduleService.GetNextChange(settings, now);
 
         // Assert
-        isOn.Should().BeFalse();
-        nextChange.Should().BeNull();
+        await Assert.That(isOn).IsFalse();
+        await Assert.That(nextChange).IsNull();
     }
 
-    [Theory]
-    [InlineData(20, 59, false)]
-    [InlineData(21, 0, true)]
-    [InlineData(23, 59, true)]
-    [InlineData(0, 0, true)]
-    [InlineData(6, 59, true)]
-    [InlineData(7, 0, false)]
-    [InlineData(12, 0, false)]
-    public void ShouldBeOn_OvernightCustomWindow_UsesInclusiveStartExclusiveEnd(int hour, int minute, bool expected)
+    [Test]
+    [Arguments(20, 59, false)]
+    [Arguments(21, 0, true)]
+    [Arguments(23, 59, true)]
+    [Arguments(0, 0, true)]
+    [Arguments(6, 59, true)]
+    [Arguments(7, 0, false)]
+    [Arguments(12, 0, false)]
+    public async Task ShouldBeOn_OvernightCustomWindow_UsesInclusiveStartExclusiveEnd(int hour, int minute, bool expected)
     {
         // Arrange
         var settings = CustomSettings("21:00", "07:00");
@@ -110,16 +110,16 @@ public sealed class ScheduleServiceTests
         var result = ScheduleService.ShouldBeOn(settings, now);
 
         // Assert
-        result.Should().Be(expected);
+        await Assert.That(result).IsEqualTo(expected);
     }
 
-    [Theory]
-    [InlineData(7, 59, false)]
-    [InlineData(8, 0, true)]
-    [InlineData(11, 59, true)]
-    [InlineData(12, 0, false)]
-    [InlineData(20, 0, false)]
-    public void ShouldBeOn_SameDayCustomWindow_UsesInclusiveStartExclusiveEnd(int hour, int minute, bool expected)
+    [Test]
+    [Arguments(7, 59, false)]
+    [Arguments(8, 0, true)]
+    [Arguments(11, 59, true)]
+    [Arguments(12, 0, false)]
+    [Arguments(20, 0, false)]
+    public async Task ShouldBeOn_SameDayCustomWindow_UsesInclusiveStartExclusiveEnd(int hour, int minute, bool expected)
     {
         // Arrange
         var settings = CustomSettings("08:00", "12:00");
@@ -129,14 +129,14 @@ public sealed class ScheduleServiceTests
         var result = ScheduleService.ShouldBeOn(settings, now);
 
         // Assert
-        result.Should().Be(expected);
+        await Assert.That(result).IsEqualTo(expected);
     }
 
-    [Theory]
-    [InlineData("invalid", "07:00")]
-    [InlineData("21:00", "invalid")]
-    [InlineData("07:00", "07:00")]
-    public void CustomSchedule_InvalidOrEqualBoundaries_HasNoSchedule(string on, string off)
+    [Test]
+    [Arguments("invalid", "07:00")]
+    [Arguments("21:00", "invalid")]
+    [Arguments("07:00", "07:00")]
+    public async Task CustomSchedule_InvalidOrEqualBoundaries_HasNoSchedule(string on, string off)
     {
         // Arrange
         var settings = CustomSettings(on, off);
@@ -147,17 +147,17 @@ public sealed class ScheduleServiceTests
         var nextChange = ScheduleService.GetNextChange(settings, now);
 
         // Assert
-        isOn.Should().BeFalse();
-        nextChange.Should().BeNull();
+        await Assert.That(isOn).IsFalse();
+        await Assert.That(nextChange).IsNull();
     }
 
-    [Theory]
-    [InlineData(6, 0, 7, 0, 0)]
-    [InlineData(7, 0, 21, 0, 0)]
-    [InlineData(20, 59, 21, 0, 0)]
-    [InlineData(21, 0, 7, 0, 1)]
-    [InlineData(23, 0, 7, 0, 1)]
-    public void GetNextChange_OvernightCustomWindow_ReturnsNextBoundary(
+    [Test]
+    [Arguments(6, 0, 7, 0, 0)]
+    [Arguments(7, 0, 21, 0, 0)]
+    [Arguments(20, 59, 21, 0, 0)]
+    [Arguments(21, 0, 7, 0, 1)]
+    [Arguments(23, 0, 7, 0, 1)]
+    public async Task GetNextChange_OvernightCustomWindow_ReturnsNextBoundary(
         int nowHour,
         int nowMinute,
         int expectedHour,
@@ -173,16 +173,16 @@ public sealed class ScheduleServiceTests
         var next = ScheduleService.GetNextChange(settings, now);
 
         // Assert
-        next.Should().Be(expected);
+        await Assert.That(next).IsEqualTo(expected);
     }
 
-    [Theory]
-    [InlineData(6, 0, 8, 0, 0)]
-    [InlineData(8, 0, 12, 0, 0)]
-    [InlineData(9, 0, 12, 0, 0)]
-    [InlineData(12, 0, 8, 0, 1)]
-    [InlineData(13, 0, 8, 0, 1)]
-    public void GetNextChange_SameDayCustomWindow_ReturnsNextBoundary(
+    [Test]
+    [Arguments(6, 0, 8, 0, 0)]
+    [Arguments(8, 0, 12, 0, 0)]
+    [Arguments(9, 0, 12, 0, 0)]
+    [Arguments(12, 0, 8, 0, 1)]
+    [Arguments(13, 0, 8, 0, 1)]
+    public async Task GetNextChange_SameDayCustomWindow_ReturnsNextBoundary(
         int nowHour,
         int nowMinute,
         int expectedHour,
@@ -198,11 +198,11 @@ public sealed class ScheduleServiceTests
         var next = ScheduleService.GetNextChange(settings, now);
 
         // Assert
-        next.Should().Be(expected);
+        await Assert.That(next).IsEqualTo(expected);
     }
 
-    [Fact]
-    public void SolarSchedule_AtCalculatedSunriseAndSunset_Transitions()
+    [Test]
+    public async Task SolarSchedule_AtCalculatedSunriseAndSunset_Transitions()
     {
         // Arrange
         var settings = new AppSettings { Mode = ScheduleMode.Sunset };
@@ -218,14 +218,14 @@ public sealed class ScheduleServiceTests
         var atSunset = ScheduleService.ShouldBeOn(settings, sunset, Equator, TimeZoneInfo.Utc);
 
         // Assert
-        beforeSunrise.Should().BeTrue();
-        atSunrise.Should().BeFalse();
-        beforeSunset.Should().BeFalse();
-        atSunset.Should().BeTrue();
+        await Assert.That(beforeSunrise).IsTrue();
+        await Assert.That(atSunrise).IsFalse();
+        await Assert.That(beforeSunset).IsFalse();
+        await Assert.That(atSunset).IsTrue();
     }
 
-    [Fact]
-    public void GetNextChange_SolarSchedule_ReturnsTodayThenTomorrowBoundaries()
+    [Test]
+    public async Task GetNextChange_SolarSchedule_ReturnsTodayThenTomorrowBoundaries()
     {
         // Arrange
         var settings = new AppSettings { Mode = ScheduleMode.Sunset };
@@ -241,13 +241,13 @@ public sealed class ScheduleServiceTests
         var afterSunset = ScheduleService.GetNextChange(settings, sunset.AddMinutes(1), Equator, TimeZoneInfo.Utc);
 
         // Assert
-        beforeSunrise.Should().Be(sunrise);
-        afterSunrise.Should().Be(sunset);
-        afterSunset.Should().Be(tomorrowSunrise);
+        await Assert.That(beforeSunrise).IsEqualTo(sunrise);
+        await Assert.That(afterSunrise).IsEqualTo(sunset);
+        await Assert.That(afterSunset).IsEqualTo(tomorrowSunrise);
     }
 
-    [Fact]
-    public void SolarSchedule_PolarDateWithoutCrossings_HasNoSchedule()
+    [Test]
+    public async Task SolarSchedule_PolarDateWithoutCrossings_HasNoSchedule()
     {
         // Arrange
         var settings = new AppSettings { Mode = ScheduleMode.Sunset };
@@ -259,12 +259,12 @@ public sealed class ScheduleServiceTests
         var nextChange = ScheduleService.GetNextChange(settings, now, location, TimeZoneInfo.Utc);
 
         // Assert
-        isOn.Should().BeFalse();
-        nextChange.Should().BeNull();
+        await Assert.That(isOn).IsFalse();
+        await Assert.That(nextChange).IsNull();
     }
 
-    [Fact]
-    public void SolarSchedule_PolarNightWithoutCrossings_HasNoSchedule()
+    [Test]
+    public async Task SolarSchedule_PolarNightWithoutCrossings_HasNoSchedule()
     {
         // Arrange
         var settings = new AppSettings { Mode = ScheduleMode.Sunset };
@@ -276,8 +276,8 @@ public sealed class ScheduleServiceTests
         var nextChange = ScheduleService.GetNextChange(settings, now, location, TimeZoneInfo.Utc);
 
         // Assert
-        isOn.Should().BeFalse();
-        nextChange.Should().BeNull();
+        await Assert.That(isOn).IsFalse();
+        await Assert.That(nextChange).IsNull();
     }
 
     private static AppSettings CustomSettings(string on, string off)

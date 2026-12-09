@@ -2,16 +2,16 @@ using NightEmber.Core.Display;
 
 namespace NightEmber.Core.Tests.Unit.Display;
 
-public sealed class GammaTransitionTests
+internal sealed class GammaTransitionTests
 {
-    [Theory]
-    [InlineData(-100, 400, 0)]
-    [InlineData(0, 400, 0)]
-    [InlineData(100, 400, 0.25)]
-    [InlineData(400, 400, 1)]
-    [InlineData(500, 400, 1)]
-    [InlineData(0, 0, 1)]
-    public void CalculateProgress_ElapsedTime_ReturnsClampedProgress(
+    [Test]
+    [Arguments(-100, 400, 0)]
+    [Arguments(0, 400, 0)]
+    [Arguments(100, 400, 0.25)]
+    [Arguments(400, 400, 1)]
+    [Arguments(500, 400, 1)]
+    [Arguments(0, 0, 1)]
+    public async Task CalculateProgress_ElapsedTime_ReturnsClampedProgress(
         int elapsedMilliseconds,
         int durationMilliseconds,
         double expected)
@@ -22,16 +22,16 @@ public sealed class GammaTransitionTests
             TimeSpan.FromMilliseconds(durationMilliseconds));
 
         // Assert
-        result.Should().Be(expected);
+        await Assert.That(result).IsEqualTo(expected);
     }
 
-    [Theory]
-    [InlineData(-0.5, 6500, 100)]
-    [InlineData(0.25, 5725, 95)]
-    [InlineData(0.5, 4950, 90)]
-    [InlineData(1, 3400, 80)]
-    [InlineData(1.25, 3400, 80)]
-    public void Interpolate_FadeProgress_InterpolatesAndClampsToEndpoints(
+    [Test]
+    [Arguments(-0.5, 6500, 100)]
+    [Arguments(0.25, 5725, 95)]
+    [Arguments(0.5, 4950, 90)]
+    [Arguments(1, 3400, 80)]
+    [Arguments(1.25, 3400, 80)]
+    public async Task Interpolate_FadeProgress_InterpolatesAndClampsToEndpoints(
         double progress,
         double expectedKelvin,
         double expectedBrightness)
@@ -40,16 +40,16 @@ public sealed class GammaTransitionTests
         var result = GammaTransition.Interpolate(6500, 100, 3400, 80, progress);
 
         // Assert
-        result.Kelvin.Should().Be(expectedKelvin);
-        result.Brightness.Should().Be(expectedBrightness);
+        await Assert.That(result.Kelvin).IsEqualTo(expectedKelvin);
+        await Assert.That(result.Brightness).IsEqualTo(expectedBrightness);
     }
 
-    [Theory]
-    [InlineData(3400, 80, 3400, 80, true)]
-    [InlineData(3400, 80, 3400.009, 80.009, true)]
-    [InlineData(3400, 80, 3400.01, 80, false)]
-    [InlineData(3400, 80, 3400, 80.01, false)]
-    public void StatesMatch_States_UsesExclusiveTolerance(
+    [Test]
+    [Arguments(3400, 80, 3400, 80, true)]
+    [Arguments(3400, 80, 3400.009, 80.009, true)]
+    [Arguments(3400, 80, 3400.01, 80, false)]
+    [Arguments(3400, 80, 3400, 80.01, false)]
+    public async Task StatesMatch_States_UsesExclusiveTolerance(
         double firstKelvin,
         double firstBrightness,
         double secondKelvin,
@@ -60,6 +60,6 @@ public sealed class GammaTransitionTests
         var result = GammaTransition.StatesMatch(firstKelvin, firstBrightness, secondKelvin, secondBrightness);
 
         // Assert
-        result.Should().Be(expected);
+        await Assert.That(result).IsEqualTo(expected);
     }
 }

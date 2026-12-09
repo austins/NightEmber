@@ -51,11 +51,11 @@ internal static class SpinnerTestHelper
     /// </summary>
     /// <param name="control">The control to inspect.</param>
     /// <returns>Whether an error is shown.</returns>
-    public static bool HasError(UserControl control)
+    public static async Task<bool> HasErrorAsync(UserControl control)
     {
         var spinner = Spinner(control);
         var message = ErrorMessage(control).Length > 0;
-        (DataValidationErrors.GetHasErrors(spinner), spinner.Classes.Contains(":error")).Should().Be((message, message));
+        await Assert.That((DataValidationErrors.GetHasErrors(spinner), spinner.Classes.Contains(":error"))).IsEqualTo((message, message));
         return message;
     }
 
