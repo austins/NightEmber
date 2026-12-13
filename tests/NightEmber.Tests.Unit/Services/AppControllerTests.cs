@@ -758,7 +758,7 @@ internal sealed class AppControllerTests
         await Assert.That(runtime.Timers[2].IsRunning).IsFalse();
         await Assert.That(devices.OpenCount).IsEqualTo(6);
         await Assert.That(devices.CurrentRamps).Count().IsEqualTo(2);
-        await Assert.That(devices.CurrentRamps.Values).All(ramp => ramp.SequenceEqual(expected));
+        await Assert.That(devices.CurrentRamps.Values).All().Satisfy(ramp => ramp.IsEquivalentTo(expected, CollectionOrdering.Matching));
     }
 
     [Test]
@@ -813,7 +813,7 @@ internal sealed class AppControllerTests
         await Assert.That(retryPendingAfterSecondFailure).IsTrue();
         await Assert.That(runtime.Timers[1].IsRunning).IsFalse();
         await Assert.That(devices.CurrentRamps).Count().IsEqualTo(2);
-        await Assert.That(devices.CurrentRamps.Values).All(ramp => ramp.SequenceEqual(neutral));
+        await Assert.That(devices.CurrentRamps.Values).All().Satisfy(ramp => ramp.IsEquivalentTo(neutral, CollectionOrdering.Matching));
         await Assert.That(devices.Writes).Count().IsEqualTo(writesAfterRecovery);
     }
 

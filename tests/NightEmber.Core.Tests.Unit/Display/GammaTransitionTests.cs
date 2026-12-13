@@ -40,8 +40,7 @@ internal sealed class GammaTransitionTests
         var result = GammaTransition.Interpolate(6500, 100, 3400, 80, progress);
 
         // Assert
-        await Assert.That(result.Kelvin).IsEqualTo(expectedKelvin);
-        await Assert.That(result.Brightness).IsEqualTo(expectedBrightness);
+        await Assert.That(result).IsEquivalentTo((expectedKelvin, expectedBrightness));
     }
 
     [Test]

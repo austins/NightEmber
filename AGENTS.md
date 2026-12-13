@@ -16,6 +16,9 @@ change.
 - Name tests `Member_Scenario_Expectation` with `// Arrange`, `// Act`, `// Assert` sections.
 - Use internal test classes with public `[Test]` methods. Await TUnit assertions, for example
   `await Assert.That(actual).IsEqualTo(expected);`.
+- Prefer `IsEquivalentTo(...)` for collections and whole-object comparisons—pass `CollectionOrdering.Matching` when
+  order matters (`IsEquivalentTo` ignores order by default). Keep direct property assertions when checking a subset of
+  an object's fields.
 - When a test needs cancellation, declare a `CancellationToken cancellationToken` parameter and pass it to the operation.
 - Isolate side effects behind internal interfaces with hand-written fakes, as in `AppControllerTests.FakeRuntime`.
 - Run Avalonia code in tests through `await AvaloniaTestHelper.RunAsync(async () => ...)`. It dispatches onto one shared

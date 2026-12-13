@@ -324,9 +324,7 @@ internal sealed class WatchdogServiceTests
         // Assert
         foreach (var result in results)
         {
-            await Assert.That(result.Result).IsFalse();
-            await Assert.That(result.ProcessId).IsEqualTo(0);
-            await Assert.That(result.EventName).IsEmpty();
+            await Assert.That(result).IsEquivalentTo((false, 0, string.Empty));
         }
     }
 

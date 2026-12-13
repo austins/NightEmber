@@ -19,9 +19,7 @@ internal sealed class SolarCalculatorTests
         var result = SolarCalculator.GetTimeZoneLocation(timeZone);
 
         // Assert
-        await Assert.That(result.Latitude).IsEqualTo(40);
-        await Assert.That(result.Longitude).IsEqualTo(-75);
-        await Assert.That(result.Source).IsEqualTo("Eastern Standard Time");
+        await Assert.That(result).IsEquivalentTo(new SolarLocation(40, -75, "Eastern Standard Time"));
     }
 
     [Test]
@@ -38,9 +36,7 @@ internal sealed class SolarCalculatorTests
         var result = SolarCalculator.GetTimeZoneLocation(timeZone);
 
         // Assert
-        await Assert.That(result.Latitude).IsEqualTo(0);
-        await Assert.That(result.Longitude).IsEqualTo(180);
-        await Assert.That(result.Source).IsEqualTo("Unknown Test Zone (equatorial estimate)");
+        await Assert.That(result).IsEquivalentTo(new SolarLocation(0, 180, "Unknown Test Zone (equatorial estimate)"));
     }
 
     [Test]
@@ -112,8 +108,7 @@ internal sealed class SolarCalculatorTests
             TimeZoneInfo.Utc);
 
         // Assert
-        await Assert.That(result.Sunrise).IsNull();
-        await Assert.That(result.Sunset).IsNull();
+        await Assert.That(result).IsEquivalentTo(new SunTimes(null, null));
     }
 
     [Test]
@@ -201,8 +196,8 @@ internal sealed class SolarCalculatorTests
         var winterDaylight = SolarCalculator.GetSunTimes(location, winterDate, daylightZone);
 
         // Assert
-        await Assert.That(summerDaylight.Sunrise).IsEqualTo(summerStandard.Sunrise?.AddHours(1));
-        await Assert.That(summerDaylight.Sunset).IsEqualTo(summerStandard.Sunset?.AddHours(1));
+        await Assert.That(summerDaylight).IsEquivalentTo(
+            new SunTimes(summerStandard.Sunrise?.AddHours(1), summerStandard.Sunset?.AddHours(1)));
         await Assert.That(winterDaylight).IsEqualTo(winterStandard);
     }
 
@@ -230,8 +225,8 @@ internal sealed class SolarCalculatorTests
         var standard = SolarCalculator.GetSunTimes(location, date, standardZone);
 
         // Assert
-        await Assert.That(actual.Sunrise).IsEqualTo(standard.Sunrise?.AddHours(daylightHours));
-        await Assert.That(actual.Sunset).IsEqualTo(standard.Sunset?.AddHours(daylightHours));
+        await Assert.That(actual).IsEquivalentTo(
+            new SunTimes(standard.Sunrise?.AddHours(daylightHours), standard.Sunset?.AddHours(daylightHours)));
         await Assert.That(actual.Sunrise).IsNotNull();
         await Assert.That(actual.Sunset).IsNotNull();
         await Assert.That(actual.Sunrise.Value.Date).IsEqualTo(date);

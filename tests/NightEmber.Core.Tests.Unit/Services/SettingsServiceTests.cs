@@ -1,6 +1,7 @@
 using NightEmber.Core.Models;
 using System.Text.Json;
 using ProductionSettingsService = NightEmber.Core.Services.SettingsService;
+using SettingsLoadResult = NightEmber.Core.Services.SettingsLoadResult;
 
 namespace NightEmber.Core.Tests.Unit.Services;
 
@@ -25,9 +26,7 @@ internal sealed class SettingsServiceTests : IDisposable
         var result = _service.Load();
 
         // Assert
-        await Assert.That(result.Settings).IsEquivalentTo(AppSettings.Default);
-        await Assert.That(result.IsFirstRun).IsTrue();
-        await Assert.That(result.Warning).IsNull();
+        await Assert.That(result).IsEquivalentTo(new SettingsLoadResult(AppSettings.Default, IsFirstRun: true, Warning: null));
     }
 
     [Test]
@@ -46,23 +45,21 @@ internal sealed class SettingsServiceTests : IDisposable
               "FadeMs": 950
             }
             """);
+        var expected = new AppSettings
+        {
+            Temperature = 2400,
+            Brightness = 80,
+            Mode = ScheduleMode.Custom,
+            CustomOn = "19:30",
+            CustomOff = "05:45",
+            FadeMs = 950,
+        };
 
         // Act
         var result = _service.Load();
 
         // Assert
-        await Assert.That(result.Settings).IsEquivalentTo(
-            new AppSettings
-            {
-                Temperature = 2400,
-                Brightness = 80,
-                Mode = ScheduleMode.Custom,
-                CustomOn = "19:30",
-                CustomOff = "05:45",
-                FadeMs = 950,
-            });
-        await Assert.That(result.IsFirstRun).IsFalse();
-        await Assert.That(result.Warning).IsNull();
+        await Assert.That(result).IsEquivalentTo(new SettingsLoadResult(expected, IsFirstRun: false, Warning: null));
     }
 
     [Test]
@@ -86,9 +83,7 @@ internal sealed class SettingsServiceTests : IDisposable
         var result = _service.Load();
 
         // Assert
-        await Assert.That(result.Settings).IsEquivalentTo(AppSettings.Default);
-        await Assert.That(result.IsFirstRun).IsFalse();
-        await Assert.That(result.Warning).IsNull();
+        await Assert.That(result).IsEquivalentTo(new SettingsLoadResult(AppSettings.Default, IsFirstRun: false, Warning: null));
     }
 
     [Test]
@@ -101,8 +96,7 @@ internal sealed class SettingsServiceTests : IDisposable
         var result = _service.Load();
 
         // Assert
-        await Assert.That(result.Settings.Temperature).IsEqualTo(2500);
-        await Assert.That(result.Settings).IsEquivalentTo(AppSettings.Default).IgnoringMember("Temperature");
+        await Assert.That(result.Settings).IsEquivalentTo(new AppSettings { Temperature = 2500 });
         await Assert.That(result.Warning).IsNull();
     }
 

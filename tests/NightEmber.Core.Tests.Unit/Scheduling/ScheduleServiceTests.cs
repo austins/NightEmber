@@ -14,8 +14,7 @@ internal sealed class ScheduleServiceTests
         var result = ScheduleService.ResolveOverride(true, null, false);
 
         // Assert
-        await Assert.That(result.DesiredState).IsTrue();
-        await Assert.That(result.ManualOverride).IsTrue();
+        await Assert.That(result).IsEquivalentTo((true, (bool?)true));
     }
 
     [Test]
@@ -27,8 +26,7 @@ internal sealed class ScheduleServiceTests
         var result = ScheduleService.ResolveOverride(manualOverride, scheduledState, scheduledState);
 
         // Assert
-        await Assert.That(result.DesiredState).IsEqualTo(manualOverride);
-        await Assert.That(result.ManualOverride).IsEqualTo(manualOverride);
+        await Assert.That(result).IsEquivalentTo((manualOverride, (bool?)manualOverride));
     }
 
     [Test]
@@ -43,8 +41,7 @@ internal sealed class ScheduleServiceTests
         var result = ScheduleService.ResolveOverride(manualOverride, previousScheduledState, scheduledState);
 
         // Assert
-        await Assert.That(result.DesiredState).IsEqualTo(scheduledState);
-        await Assert.That(result.ManualOverride).IsNull();
+        await Assert.That(result).IsEquivalentTo((scheduledState, (bool?)null));
     }
 
     [Test]
@@ -56,8 +53,7 @@ internal sealed class ScheduleServiceTests
         var result = ScheduleService.ResolveOverride(null, !scheduledState, scheduledState);
 
         // Assert
-        await Assert.That(result.DesiredState).IsEqualTo(scheduledState);
-        await Assert.That(result.ManualOverride).IsNull();
+        await Assert.That(result).IsEquivalentTo((scheduledState, (bool?)null));
     }
 
     [Test]
